@@ -43,7 +43,7 @@ const closeUp=(D,sl,call,done)=>{const p=D.p,f=D.f,s=f.s,gi=f.def.giant,M=P=>D.d
  // between the part and her face, so that both stay in the picture while the pieces fly
  const at=[a*.45,b*.5,lerp(u,sl.k==='leg'?.8:1.12,gi?.3:.5)],e=back?[a+.3*R,b+side*2.25*R,u+.3]:[a-1.75*R,b*.6+side*1.35*R,Math.max(.32,u+(sl.k==='leg'?.16:.1))];
  return new G.Show(D,{len:.74,must:1,done:()=>{p.state='idle';f.slide=false;done()},
-  cues:[[0,S=>{p.state='show';f.an.play([[.06,gi?DRG.up:M(sl.k==='leg'?PO.reel:back?PO.fling:PO.hurtR),'o3'],[1,gi?DRG.bow:M(PO.reel),'io']]);G.stop(.09);D.jit=.025;G.shake(.45);G.slow(.32,.5);G.buzz(40);call();S.go(f,.22,0,.6,'o3');f.slide=!gi}]],
+  cues:[[0,S=>{p.state='show';f.an.play([[.06,gi?DRG.up:M(sl.k==='leg'?PO.reel:back?PO.fling:PO.hurtR),'o3'],[1,gi?DRG.bow:M(PO.reel),'io']],.02);G.stop(.09);D.jit=.025;G.shake(.45);G.slow(.32,.5);G.buzz(40);call();S.go(f,.22,0,.6,'o3');f.slide=!gi}]],
   shots:[[0,{on:'f',e,e2:[lerp(at[0],e[0],.9),lerp(at[1],e[1],.9),e[2]+.03],l:at,fov:51,fov2:48,roll:.05*side}]]})};
 // ================================================================ the duel
 const Base=G.Duel;
@@ -122,11 +122,16 @@ const TRAIT=G.TRAIT={
  // the ring leaves her head, comes back, and is only gone for good once it is broken
  gen:{tick(D){const f=D.f;if(f.ph<1||!D.sl.back||D.sl.back.b)return;const out=D.shots.L.some(s=>s.k==='ring');if(out!==!!D.st.out){D.st.out=out;f.hidePart&&f.hidePart('ring',out)}}},
  // four more arms. a side that is broken stops serving
- qi:{init(D){D.arms=D.f.rig.ch.filter(c=>c.arm).map((c,i)=>{c.dir0=c.dir;c.u=0;c.seg0=c.seg;c.dir=function(i,o){this.dir0(i,o);if(this.u>.01&&this.tg){cD.copy(this.tg).sub(this.p[i]);const l=cD.length()||1;cD.divideScalar(l);if(i===0)cD.y+=.5;o.lerp(cD.normalize(),this.u).normalize()}return o};return c})},
+ qi:{init(D){D.arms=D.f.rig.ch.filter(c=>c.arm);for(const c of D.arms){c.u=0;c.goal=v();c.bow=v();c.rest0=c.rest}},
   str(D,q){const L=D.sl.arm.b,R=D.sl.back.b;const h=q.hits.filter(h=>h[2].a==null||!(h[2].a<2?L:R));if(h.length!==q.hits.length){if(!h.length)return{...q,hits:[['R',.55,{}],['L',.24,{}]]};h[0]=[h[0][0],Math.max(h[0][1],.5),h[0][2]];q.hits=h}return q},
   table(D){if(D.sl.arm.b&&D.sl.back.b){if(!D.st.own){D.st.own=1;D.say('“手不够用了。那就用自己的。”',2.4);D.f.spd*=.94}return D.def.S2}},
   wind(D,h,o){const f=D.f;if(o.a==null)return;f.H=null;const w=f.ht,s=o.a<2?1:-1;f.an.play([[Math.min(.2,w*.6),MIX(f.base,{c:[-.04,.3*s,0]}),'io'],[w,MIX(f.base,{c:[.12,-.28*s,0],h:[0,-.08,.08]}),'i'],[w+.25,f.base]])},
-  tick(D,dt){const f=D.f;D.arms.forEach((c,i)=>{const act=f.state==='str'&&f.back===i,u=act?(f.done?.6:f.ht<.13?1:f.ht<.45?-.0:0):0;c.u=damp(c.u,u,act?34:9,dt);const wind=act&&!f.done&&f.ht>=.13;c.k=wind?.75:act?.95:.5;if(c.rest0===undefined)c.rest0=c.rest;c.rest=wind?[[c.arm*.5,1,-.3],[c.arm*.3,1,-.5],[c.arm*.1,.9,.2]]:c.rest0;D.meet(f.state==='str'&&D.hit()?D.hit()[0]:'R',vc);(c.tg=c.tg||v()).copy(vc);c.seg=lerp(c.seg0,c.seg0*1.42,clamp(c.u));if(wind&&f.ht<.34&&!c.lit){c.lit=1;const e=c.p[c.n];G.light(e.x,e.y,e.z,[2.4,1.5,.5],3,.25);G.sparks(e.x,e.y,e.z,7,2,[0,.2,0])}if(!act)c.lit=0})}},
+  tick(D,dt){const f=D.f,str=f.state==='str';D.arms.forEach((c,i)=>{const act=str&&f.back===i,wind=act&&!f.done&&f.ht>=.13;
+    // drawn back over the shoulder, then all the way out in an eighth of a second, and held there while the steel is touching
+    if(act&&!f.done)c.u=wind?damp(c.u,0,12,dt):Math.max(c.u,Math.pow(clamp(1-(f.ht-.012)/.118),1.6));else if(act&&f.ht>-.1)c.u=1;else c.u=damp(c.u,0,9,dt);
+    c.reach=c.u;c.k=wind?.75:.5;c.rest=wind?[[c.arm*.5,1,-.3],[c.arm*.3,1,-.5],[c.arm*.1,.9,.2]]:c.rest0;
+    if(act){D.meet(D.hit()[0],c.goal);const s=f.s,cy=Math.cos(f.yaw),sy=Math.sin(f.yaw),x=c.arm*.62*s,z=.5*s;c.bow.set(f.x+x*cy+z*sy,f.y+(D.hit()[0]==='T'?2.05:1.62)*s,f.z-x*sy+z*cy)}
+    if(wind&&f.ht<.34&&!c.lit){c.lit=1;const e=c.p[c.n];G.light(e.x,e.y,e.z,[2.4,1.5,.5],3,.25);G.sparks(e.x,e.y,e.z,7,2,[0,.2,0])}if(!act)c.lit=0})}},
  // keeps count of what you missed, and gives those back first
  shuo:{init(D){D.st.m=[]},miss(D,h){const l=h[0];if(D.sl.back.b||l==='P')return;const m=D.st.m;m.push(l);if(m.length>3)m.shift();G.ui.marks&&G.ui.marks(m)},
   str(D,q){const m=D.st.m;if(m.length&&!D.sl.back.b){q.hits=[...m.map((l,i)=>[l,(G.PERIL[l]?.9:i?.46:.72),{}]),...q.hits.map((h,i)=>i?h:[h[0],Math.max(h[1],.55),h[2]])];q.say='“这几刀，你上次没接住。”';D.st.m=[];D.st.back=1;q.rec+=.25;q.t=null}return q},
@@ -144,7 +149,7 @@ const TRAIT=G.TRAIT={
   begin(D,q){if(D.str>1)TRAIT.shen.swap(D)},
   tick(D,dt){const o=D.f2;if(!o)return;const p=D.p,f=D.f,[dx,dz]=D.dir(),s=D.st.side;if(D.over==='win'){const tx=f.x+dz*.85,tz=f.z-dx*.85;o.x=damp(o.x,tx,3,dt);o.z=damp(o.z,tz,3,dt);o.face(p,6,dt);o.state='dead';o.own.uKeen.value=0;o.draw(dt,D.overT>1?PO.give:PO.low,5);o.own.uLit.value=f.own.uLit.value;return}
    // always on the open side of the picture, half a step behind her sister
-   const a=-.42,c=Math.cos(a),q=Math.sin(a),r=D.def.gap+2.1,ux=dx*c+dz*q,uz=-dx*q+dz*c,tx=p.x+ux*r,tz=p.z+uz*r;o.x=damp(o.x,tx,3.2,dt);o.z=damp(o.z,tz,3.2,dt);o.face(p,8,dt);o.t+=dt;o.state='off';o.ht=0;o.sw=0;o.own.uKeen.value=.3;o.draw(dt,o.base,8);o.own.uKeen.value=.25}},
+   let a=D.st.sa??-.42;if(!D.show&&!D.bind&&!D.over){va.set(o.x,1.2,o.z).project(G.cam);a=D.st.sa=clamp(a+clamp((va.x-.6)*1.2,-.5,.5)*dt,-.42,-.06)}const c=Math.cos(a),q=Math.sin(a),r=D.def.gap+2.1,ux=dx*c+dz*q,uz=-dx*q+dz*c,tx=p.x+ux*r,tz=p.z+uz*r;const W=D.show&&D.f.state!=='str'&&D.finSh===D.show?D.show:null;/* while a finish plays she stands back on the far side, out of the camera's way */if(W){o.x=damp(o.x,W.O[0]-W.d[0]*.5-W.r[0]*2.1,9,dt);o.z=damp(o.z,W.O[1]-W.d[1]*.5-W.r[1]*2.1,9,dt)}else{o.x=damp(o.x,tx,3.2,dt);o.z=damp(o.z,tz,3.2,dt)}o.face(p,8,dt);o.t+=dt;o.state='off';o.ht=0;o.sw=0;o.own.uKeen.value=.3;o.draw(dt,o.base,8);o.own.uKeen.value=.25}},
  // does not want to. then is not asked. then the flower opens
  tao:{phase(D,ph){const f=D.f;if(ph===2){D.st.fl=0}},tick(D,dt){const f=D.f;if(f.ph===2&&D.sl.back&&!D.sl.back.b&&Math.random()<dt*9){f.rig.world(2,(Math.random()-.5)*.5,.15+(Math.random()-.5)*.5,-.2,va);G.puff(va.x,va.y,va.z,(Math.random()-.5),-.3,(Math.random()-.5),1.2,.07,[2.4,.9,.35],0,{dr:.6})}}},
  // the quiet one, and then all of her
@@ -154,10 +159,10 @@ const TRAIT=G.TRAIT={
    // whatever the body does, the head keeps looking at her
    {const an=m.an,t0=an.tick.bind(an);an.tick=(...a)=>{t0(...a);const c=m.rig.cur;if(m.state!=='show'&&m.state!=='dead')c.hd[0]=Math.max(c.hd[0],clamp(.62-c.c[0]*.75,-.1,.95))}}
    D.sl={};for(const k of SLOT)D.sl[k]={k,hp:100,n:D2.brk[k].slice(0,-1),t:D2.brk[k][D2.brk[k].length-1],b:false};G.ui.parts&&G.ui.parts(D);return m},
-  turn:{1:(D,Show)=>{const p=D.p,f0=D.f,g0=D.gap,fog=(m,n,s=1)=>{for(let i=0;i<n;i++)G.puff(m.x+(Math.random()-.5)*4*s,Math.random()*2.2*s,m.z+(Math.random()-.5)*4*s,0,.9,0,1.9,1.3*s,[.9,.94,1],1,{gs:1.5,a:.7})};return new Show(D,{len:4.3,must:1,done:D=>{const f=D.f;p.state='idle';f.state='idle';f.think=.7;f.an.stop();p.an.stop()},each:(S)=>{},
+  turn:{1:(D,Show)=>{const p=D.p,f0=D.f,g0=D.gap,fog=(m,n,s=1,life=1.9,h=2.2,al=.7)=>{for(let i=0;i<n;i++)G.puff(m.x+(Math.random()-.5)*4*s,Math.random()*h*s,m.z+(Math.random()-.5)*4*s,0,h<1?.1:.9,0,life,(h<1?.8:1.3)*s,[.9,.94,1],1,{gs:h<1?.6:1.5,a:al})};return new Show(D,{len:4.3,must:1,done:D=>{const f=D.f;p.state='idle';f.state='idle';f.think=.7;f.an.stop();p.an.stop()},each:(S)=>{},
    cues:[[0,S=>{p.state=f0.state='show';f0.own.uKeen.value=0;S.go(p,-Math.max(g0,2.7)-.4,0,.4);f0.an.play([[.4,PO.fold,'io'],[9,G.vary(PO.fold,{h:[0,-.3,-.04]}),'l']]);p.an.play([[.3,PO.li,'o'],[1.5,PO.guard,'io'],[9,PO.guard]]);D.lastPart()}],
-    [.15,()=>G.sfx.turn()],[.5,()=>{fog(f0,26);G.ringFx(f0.x,0,f0.z,.4,7,.9,[1.6,2.2,2.8],1)}],[.85,()=>fog(f0,26,1.2)],[1.1,()=>{fog(f0,34,1.4);G.rushLines(.8)}],
-    [1.4,S=>{const m=TRAIT.long.become(D);m.state='show';m.an.play([[.001,DRG.bow],[.5,DRG.bow],[1.3,DRG.up,'io'],[1.6,DRG.up],[1.85,DRG.roar,'o'],[2.5,DRG.roar],[2.9,DRG.idle,'io']]);S.O=[m.x,m.z];S.go(p,-6.2,0,.8,'o');p.slide=true;fog(m,22,1.6);G.shake(.7);G.sfx.slam()},1],
+    [.15,()=>G.sfx.turn()],[.5,()=>{fog(f0,26,1,1.35);G.ringFx(f0.x,0,f0.z,.4,7,.9,[1.6,2.2,2.8],1)}],[.85,()=>fog(f0,26,1.2,1.1)],[1.1,()=>{fog(f0,34,1.4,.85);G.rushLines(.8)}],
+    [1.4,S=>{const m=TRAIT.long.become(D);m.state='show';m.an.play([[.001,DRG.bow],[.5,DRG.bow],[1.3,DRG.up,'io'],[1.6,DRG.up],[1.85,DRG.roar,'o'],[2.5,DRG.roar],[2.9,DRG.idle,'io']]);S.O=[m.x,m.z];S.go(p,-6.2,0,.8,'o');p.slide=true;fog(m,16,1.6,1.5,.35,.3);G.shake(.7);G.sfx.slam()},1],
     [2.1,()=>{p.slide=false}],
     [3.1,()=>{const m=D.f;G.stop(.08);G.shake(.9);G.sfx.slam();G.sfx.open();G.inkFrame(.066,1);G.ringFx(m.x,0,m.z,.6,9,.9,[1.6,2.2,2.8],1);G.ringFx(m.x,2.4,m.z,.3,5,.5,[1.6,2.2,2.8],.6);G.buzz([30,30,80]);G.dust(m.x,0,m.z,24,6,1.4);D.emit('turn',{ph:m.ph})},1]],
    shots:[[0,{on:'f',lock:1,e:[-2.5,.9,.6],e2:[-3.1,.9,.8],l:[0,0,.9],fov:50,t:1.4,ez:'io'}],[1.4,{e:[-5.6,2.3,.55],e2:[-7.0,2.7,.9],l:[0,0,2.2],l2:[0,0,3.3],fov:60,fov2:66,t:2,ez:'io',roll:-.04}],[3.05,{on:'p',e:[-2.4,1.3,1.1],e2:[-2.9,1.5,1.3],l:[4,0,2.2],l2:[4,0,2.5],fov:66,fov2:62,t:1.1}],[4.15,null]]})}},

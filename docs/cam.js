@@ -20,7 +20,7 @@ G.camDuel=function(dt,slow,frozen){const D=G.D,p=D.p,f=D.f,land=innerWidth>inner
   function base(){const PR=f.state==='str'&&!f.done&&f.H&&G.PERIL&&G.PERIL[f.H[0]]||0;CS.pr=damp(CS.pr||0,PR?1:0,PR?9:4,Math.max(sd,.001));const near=smooth(2.2,5,g),op=f.state==='open'?1:0,ch=Math.min(1,p.chain/8);
     // the longer the clashes run on, the closer it creeps
     let back=(land?2.45:3.15)+(1-clamp(h))*(land?.7:1.0)+near*.4+(gi?1.5:0)-op*.45-ch*.25+CS.pr*.35,off=((land?2.2:1.62)+(gi?.4:0)+op*.35+CS.pr*(land?.25:.6))*lerp(.95,1,clamp(h)),hy=((land?1.5:1.72)+(gi?.1:.08*(f.s-1)))*lerp(1,h,.75)-op*.35;if(D.over==='lose'){back+=.5;hy+=.6}
-    tp.set(p.x-dx*back+rx*off,hy+p.y*.3,p.z-dz*back+rz*off);if(p.id==='liq'){tp.x+=rx*.16-dx*.25;tp.z+=rz*.16-dz*.25;tp.y+=.26}else if(!land){tp.x+=rx*.16;tp.z+=rz*.16;tp.y+=.1}
+    tp.set(p.x-dx*back+rx*off,hy+p.y*.3,p.z-dz*back+rz*off);if(p.id==='liq'){const o=land?.16:.46,b=land?.25:.55;tp.x+=rx*o-dx*b;tp.z+=rz*o-dz*b;tp.y+=land?.26:.50}else if(!land){tp.x+=rx*.34;tp.z+=rz*.34;tp.y+=.16}
     const u=gi?.62:.56;const tx=(land?-.1:.2)*clamp(h*1.4-.4,-.2,1);tt.set(lerp(p.x,f.x,u)+rx*tx,gi?(land?2.5:2.25):(land?1.12:.98+.16*(f.s-1))*lerp(1,h,.35),lerp(p.z,f.z,u)+rz*tx);
     CS.fov=damp(CS.fov,(land?44:gi?64:57)+(p.heat>=5?-1:0)-op*5,6,Math.max(sd,.001));}
   if(!D.over&&!D.bind&&(p.state==='ev'||p.state==='hurt'||p.state==='broken')){k=15;kt=15}

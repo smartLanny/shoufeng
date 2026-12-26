@@ -19,7 +19,7 @@ function camMenu(dt){mt+=dt;const c=G.cam,land=innerWidth>innerHeight*1.05,t=mt,
 const menuL={x:1.5,y:2.1,z:2.4,r:5.5,c:[1.0,1.1,1.3]};
 const MENU=G.mkP([-.16,-.62,.2],[-.12,-.95,.28],[-.02,.12,.02],[.03,-.02,0],[0,.06,.03],.12,{hd:[.02,-.5,.05],lh:[.2,-.5,.12]});
 // ---- fights
-G.startDuel=async(id,o={})=>{const def=G.foeById(id);await G.needArt(id,o.hero||G.heroId(),...(def.twin?[def.twin]:[]));if(G.D){G.D.dispose();G.D=null}G.setDoll(false);G.fixL=G.fixL.filter(l=>l!==menuL);G.clearFx();if(G.arenaId!==def.arena){await G.ui.veil(true,def);await G.loadArena(def.arena,x=>{G.ui.veilP(x);return new Promise(r=>setTimeout(r,8))})}
+G.startDuel=async(id,o={})=>{const def=G.foeById(id);await G.needArt(id,o.hero||G.heroId(),...(def.twin?[def.twin]:[]),...(id==='long'?['long2']:[]));if(G.D){G.D.dispose();G.D=null}G.setDoll(false);G.fixL=G.fixL.filter(l=>l!==menuL);G.clearFx();if(G.arenaId!==def.arena){await G.ui.veil(true,def);await G.loadArena(def.arena,x=>{G.ui.veilP(x);return new Promise(r=>setTimeout(r,8))})}
   G.D=new G.Duel(def,Object.assign({stat:G.stat(),gift:G.sv.gift,hard:G.sv.hard[id]||0},o));for(const m of[G.D.p,G.D.f])for(let i=0;i<24;i++)m.draw(1/30);G.mode='duel';G.paused=false;stopT=slowT=0;CS.cut=true;G.ui.duel(def,o);G.audio.section(def.id);warm();await G.ui.veil(false);if(o.quick)G.ui.fight()};
 const warm=()=>{G.r.compile(G.scene,G.cam)};
 G.endDuel=()=>{if(G.D){G.D.dispose();G.D=null}};
@@ -32,8 +32,8 @@ G.frame=function(dt){G.rdt=dt;let k=1;const D=G.D;if(!G.paused){G.time+=dt;if(sl
   if(G.mode==='duel'&&D)G.camDuel(G.paused?0:dt,k,stopT>0);else camMenu(dt);
   sun();const u=G.fin.uniforms,p=D&&D.p;u.hurt.value=damp(u.hurt.value,D&&!D.over?(D.hurtT>0?.8:p.hp<p.hpM*.3?.32:0):0,8,dt);u.desat.value=damp(u.desat.value,D&&D.over==='lose'?.7:D&&D.waiting?.5:.02,6,dt);u.ab.value=damp(u.ab.value,(stopT>0||slowT>0)&&D?.05:0,12,dt);
   G.cam.updateProjectionMatrix();G.cam.updateMatrixWorld();G.render();G.audio.tick()};
-let lt=0,acc=0,fc=0,di=0,good=0;const DPR=[2,1.75,1.5,1.25,1];G.resize=()=>{const q=G.sv.q;G.U.uNk.value=q===2?0:.55;G.mirror.q=q===2||di>2?.3:.5;G.setSize(innerWidth,innerHeight,Math.min(window.devicePixelRatio||1,q===2?1.15:DPR[di]))};
-function adapt(ms){if(G.sv.q!==0||G.mode!=='duel')return;acc+=ms;fc++;if(fc<45)return;const m=acc/fc;acc=fc=0;if(m>20.5&&di<DPR.length-1){di++;good=0;G.resize()}else if(m<13){if(++good>10&&di>1){di--;good=-25;G.resize()}}else good=0}
+let lt=0,acc=0,fc=0,di=0,good=0;const DPR=[2,1.75,1.5,1.25,1];G.resize=()=>{const q=G.sv.q;G.U.uNk.value=q===2?0:.55;G.mirror.q=q===2||di>2?.3:.5;G.aa=q!==2;G.setSize(innerWidth,innerHeight,Math.min(window.devicePixelRatio||1,q===2?1.15:DPR[di]),Math.min(window.devicePixelRatio||1,di>2?2:2.6))};
+function adapt(ms){if(G.sv.q!==0||G.mode!=='duel')return;acc+=ms;fc++;if(fc<45)return;const m=acc/fc;acc=fc=0;if(m>20.5&&di<DPR.length-1){di++;good=0;G.resize()}else if(m<13){if(++good>10&&di>0){di--;good=di?-25:-90;G.resize()}}else good=0}
 function loop(t){requestAnimationFrame(loop);const ms=Math.min(100,t-lt||16);lt=t;if(document.hidden||G.lost||G.manual)return;adapt(ms);G.frame(Math.min(.05,ms/1000))}
 async function boot(){const pr=x=>{G.ui.veilP(x);return new Promise(r=>setTimeout(r,10))},cv=$('c');cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G.lost=true;G.ui.fatal('画面中断了，请重新打开页面。')});
   try{G.initGfx(cv)}catch(e){G.ui.fatal('这个浏览器打不开 3D 画面，换 Safari 或 Chrome 试试。');throw e}

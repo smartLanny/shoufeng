@@ -52,10 +52,10 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 每一路刀的姿势 | `moves.js`，刀光 `trail.js` |
 | 碰刀、终结、合体的演出 | `show.js`，残影 `ghosts.js` |
 | 机体开裂和掉落的碎片 | `parts.js`，旧机体的部位登记在 `brkfit.js` |
-| 画风：平涂、墨线、裂纹 | `toon.js`，底层渲染 `gfx.js` |
+| 画风：平涂、墨线、裂纹 | `toon.js`，底层渲染和抗锯齿 `gfx.js` |
 | 贴图的载入和绘制 | `paint.js`，位置表在 `art.js` 的 `G.PACK` |
 | 骨架、头发 | `rig.js`（骨头最多 38 根） |
-| 人物模型 | 溟 `ming.js`，Q 版溟、陶、朔、珑、参商 `cast.js`，哏 `kin.js`，五台机械和兵器 `mech.js`，临时模型 `cast2.js`，壳子下面的骨架 `inner.js`，公用零件 `people.js`、`girls.js`、`chibi.js`、`machines.js` |
+| 人物模型 | 溟 `ming.js`，Q 版溟、陶、哏、朔、珑、参商 `cast.js`，糯、幕、绮 `cast-b.js`，白龙 `dragon.js`，作为对手的溟 `cast2.js`（同一代号后载入的会盖掉先载入的，`kin.js` 和 `cast2.js` 里还留着几个旧模型），五台机械和兵器 `mech.js`，壳子下面的骨架 `inner.js`，公用零件 `people.js`、`girls.js`、`chibi.js`、`machines.js` |
 | 场地、水面 | `arenas.js`、`water.js`，拼几何体的工具 `kit.js` |
 | 火花、烟、天气 | `fx.js` |
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
@@ -82,6 +82,8 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `pages 390 844 p`、`pages 844 390 q`，路线图和设置 `flow menu`，教学 `tut` |
 | 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看） |
 | 部位和破坏 | `brk tao`（全部打坏的样子）、`crash dispose tao,gen`（打坏再换场，不能报错） |
+| 白龙、绮的手臂 | `dragon`（变身到最后一次收锋），`arm`（背后的手臂劈一刀的连续帧） |
+| 刀有没有碰上 | `contact 0 tao qi`：每次碰刀离两把刀各差多少米，打印 MISS 就是差得多 |
 | 动作、刀光 | `film tao clash`、`seq tao`（连续帧，看有没有闪跳）、`blades tao`（两把刀离多远）、`card2 tao`（危险提示） |
 | 磨刀、收尾、二阶段 | `bind sang b`、`winshot tao`、`evs long 1 turn 8 .4`，醒来那段 `flow wake`，输掉的画面 `lose` |
 | 场地 | `place reeds,moon` |

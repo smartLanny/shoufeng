@@ -1,0 +1,2 @@
+// node arm.js [out] [1=完整形态]: 绮背后的手臂劈一刀，连续 24 帧
+const{start,sheet}=require('./lib');const bot=require('./botsrc');const[,,out='arm',full='1']=process.argv;(async()=>{const r=await start({save:{full:+full},w:390,h:844});await r.duel('qi',{quick:true});await r.ev(bot+'(1)');for(let i=0;i<4000;i++){await r.run(1);if(await r.ev("G.D.f.state==='str'&&!G.D.f.done&&G.D.f.back>=0&&G.D.f.ht<.2&&!G.D.show"))break}for(let i=0;i<24;i++){await r.shot('_'+out+i);await r.run(i<14?1:3)}sheet(Array.from({length:24},(_,i)=>`_${out}${i}.jpg`),8,out);await r.b.close()})()

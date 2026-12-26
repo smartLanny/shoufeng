@@ -57,7 +57,7 @@ const frill0=(K,P,E,Nn,h,{n=60,wv=9,amp=.012,c=W,c2=WS,ph=0,taper=0}={})=>{const
 Object.assign(G.GK,{sheet,frill0,mix,surf,tube,tress,taper,swellW,lockP,onSkull,fringe,cap,frill,port,fin,loop,band,wide,faceHead,hand,HM});
 const ringY=(K,x,z,y,h,rx,rz,c,seg=24)=>loft(K,[[y-h*.5,x,z,rx*.88,rz*.88,2],[y-h*.34,x,z,rx,rz,2],[y+h*.34,x,z,rx,rz,2],[y+h*.5,x,z,rx*.88,rz*.88,2]],seg,c,M.bone,{j:0});
 G.GK.ringY=ringY;
-const ming=s=>{const d=s.d,hy=d.hip,Y=chY(s),y=headY(s),r=.95,fx=1.0,I=G.wearIds('li');
+const ming=s=>{const d=s.d,hy=d.hip,Y=chY(s),y=headY(s),r=1.02,fx=1.0,I=G.wearIds('li');
  const W=0xf3edf0,WS=0xcbc2d6,NV=0x393d80,ND=0x292c64,LN=0x5d5678,BL=0x3750b8,CY=0x1fd0f2,GO=0xd2a860,GY=0x6c6a7a,GD2=0x45434f,SKN=0xffe9df;
  // an accordion of dark rubber between two shells
  const bellows=(K,x,z,y0,y1,rx,rz,n)=>{const P=[];for(let i=0;i<n;i++){const a=y0+(y1-y0)*i/n,h=(y1-y0)/n;P.push([a,x,z,rx*.86,rz*.86,2],[a+h*.3,x,z,rx,rz,2],[a+h*.7,x,z,rx,rz,2])}loft(K,P,20,GD2,M.bone,{j:0})};
@@ -125,17 +125,20 @@ const ming=s=>{const d=s.d,hy=d.hip,Y=chY(s),y=headY(s),r=.95,fx=1.0,I=G.wearIds
  const FR=.236,FX=.209;s.face={p:FACE.li,rect:[-FX/2*r,y-.006*r,FX*r,FR*r]};const hf=I['hair-fringe'],la=I['hair-long-a'],lb=I['hair-long-b'];
  s.p(B.hd,K=>{wide(K,fx,()=>{faceHead(K,y,r,SKN);cap(K,y,r,I['hair-cap']);
    for(let i=0;i<7;i++){const a=PI+(i-3)*.4;fringe(K,y,r,hf,[[a,a+(i-3)*.03,1.75,.09,.05,(i-3)*.012,1.075+.012*(i&1),(i%3)*.3,(i%3)*.3+.36]],{V:[.3,1]})}
-   // parted in the middle: long curved locks sweep past the eyes, thin ones cross between them
-   const Fr=[];for(const q of[1,-1]){const e=q>0?0:.03;Fr.push([q*.55,q*1.34,1.55,.17,.036,q*.05,1.10,.0,.36],[q*.30,q*1.16,1.44,.150,.031,q*.045,1.12,.60,.96],[q*.16,q*.94,1.24,.135,.027,q*.060,1.135,.30,.60],[q*.10,q*(.66+e),1.08,.098,.024,q*.05,1.15,.05,.33],[q*.07,q*(.42-e),1.02,.066+e*.6,.019,q*.036,1.16,.66,.92],[q*.03,q*(.17+e),1.0,.082-e*.7,.0125,q*-.012,1.17,.40,.58])}fringe(K,y,r,hf,Fr)});
+   G.GK.bangs(K,y,r,hf)});
   // two slim pale streams over the chest
   for(const q of[1,-1])for(const[o,w,e]of[[0,.0150,0],[.017,.0085,.07]])tress(K,spl([[q*(.104+o*.5)*r,y+.12*r,.045*r],[q*(.115+o)*r,y+.02*r,.062*r],[q*(.108+o)*r,y-.12*r,.098*r],[q*(.088+o)*r,y-.27*r,.142*r],[q*(.10+o)*r,y-.42*r,.150*r],[q*(.082+o)*r,y-(.56-e)*r,.150*r],[q*(.042+o)*r,y-(.63-e)*r,.150*r]],30),t=>w*r*Math.min(1,.5+t*3)*Math.pow(1-t,.6)*(1+.7*t)+.0004,[q*.6,0,.8],{T:la,U:q>0?[.36,.62]:[.38,.64],V:[.12,1],th:.4});
   // the spout: one thin curl
-  tress(K,spl([[-.012*r,y+.262*r,.035*r],[-.03*r,y+.31*r,.04*r],[-.02*r,y+.365*r,.045*r],[.03*r,y+.395*r,.045*r],[.085*r,y+.388*r,.045*r],[.112*r,y+.355*r,.045*r],[.10*r,y+.332*r,.045*r],[.086*r,y+.34*r,.045*r]],30),t=>r*(.003+.0092*Math.sin(PI*Math.pow(clamp(.03+t*.95),.6))),[0,.12,1],{T:la,U:[.62,.86],V:[.6,1],th:.7});
+  G.GK.tuft(K,[[.003,.276],[.010,.306],[.005,.336],[-.017,.360],[-.046,.369],[-.080,.361],[-.103,.341],[-.111,.322],[-.105,.309],[-.094,.308]],y,r,.0064,{T:la,U:[.62,.86],V:[.05,.4],th:.8});
   // the band and its ruffle
   const bd=Array.from({length:25},(_,i)=>{const a=(i-12)/12*1.62;return[Math.sin(a)*.119*r,y+.13*r+Math.cos(a)*.167*r,(.0-.006*Math.abs(a))*r]});K.tube(bd,.0075*r,8,W,M.cloth);for(const z of[1,-1])frill(K,bd,t=>{const a=(t*2-1)*1.62;return nz([Math.sin(a),Math.cos(a),z*.10])},[0,.1,z],.044*r,{wv:12,amp:.011*r,T:I.frill})});
  // ---------- fins on round ports, a ribbon under the left one
- for(const q of[1,-1]){const fp='fin'+(q>0?'L':'R');s.p(B.hd,K=>{port(K,q*.114*r,y+.128*r,.002,.032*r,[q*.92,0,.4],{lamp:CY,rim:W,seat:WS,d:.026});if(q>0){const e=[.125*r,y+.088*r,-.004*r],F=nz([.8,0,.62]),si=nz([-F[2],0,F[0]]);for(const g of[1,-1])loop(K,e,nz([si[0]*g,.32,si[2]*g]),[0,1,0],F,.062,.007,.024,.012,I.bow);for(const[g,l]of[[1,.13],[-1,.17]])band(K,[e,[e[0]+si[0]*g*.014+.008,e[1]-l*.5,e[2]+si[2]*g*.014],[e[0]+si[0]*g*.024+.012,e[1]-l,e[2]+si[2]*g*.024]],t=>.007+.012*t,F,I.bow,{cut:g*.012,V:[.25,.95]});loft(K,[[e[1]-.009,e[0]+.004,e[2]+.002,.008,.008,2.4],[e[1]+.009,e[0]+.004,e[2]+.002,.008,.008,2.4]],10,BL,M.cloth,{cap:2,j:0})}});
-  s.part(fp,()=>s.p(B.hd,K=>{const F=(a,b,c)=>[q*a*r,y+b*r,c*r],o=nz([q*.40,.36,.84]);fin(K,[F(.118,.150,-.012),F(.18,.156,-.04),F(.25,.125,-.08),F(.305,.07,-.115),F(.335,.0,-.135)],[F(.118,.098,-.004),F(.155,.06,-.028),F(.205,.02,-.062),F(.265,-.005,-.102),F(.335,-.004,-.135)],.013*r,o,I.fin,{n:24})}));
+ for(const q of[1,-1]){const fp='fin'+(q>0?'L':'R');s.p(B.hd,K=>{const F=nz([q*.50,.05,.86]),si=nz([-F[2],0,F[0]]),e=[q*.137*r,y+.196*r,.022*r];
+   // a bright bow, under it a white oval with a drop of light
+   for(const g of[1,-1]){loop(K,e,nz([si[0]*g,.10,si[2]*g]),[0,1,0],F,.050*r,.010*r,.021*r,.013*r,0x3f7cec);band(K,[[e[0],e[1]-.004,e[2]],[e[0]-si[0]*q*(.012+.006*g)*r*q,e[1]-.022*r,e[2]-.004*r],[e[0]+q*(.030+.013*g)*r,e[1]-(.036-.008*g)*r,e[2]-.012*r]],t=>r*(.007+.009*t),F,0x2f66d8,{cut:g*.008})}
+   {const p=e.map((v,k)=>v+F[k]*.008*r);clump(K,[-1,-.5,0,.5,1].map(t=>[p[0],p[1]+t*.011*r,p[2]]),t=>.0085*r*(1-.3*Math.abs(t*2-1)),.8,0x2f66d8,0x2f66d8,F,{mat:M.cloth})}
+   const o=[q*.134*r,y+.158*r,.032*r],e1=nz(X3([0,1,0],F)),ov=(R,h,z,c,m)=>surf(K,24,5,(u,v)=>{const a=u*TAU,k=Math.sin(v*PI/2);return[0,1,2].map(j=>o[j]+e1[j]*Math.sin(a)*R*k*r+(j===1?Math.cos(a)*h*k*r:0)+F[j]*r*(z+.008*Math.cos(v*PI/2)))},F,{col:c,wrap:1,mat:m});ov(.0165,.0240,0,W,M.bone);ov(.0070,.0110,.0055,CY,M.stone)});
+  s.part(fp,()=>s.p(B.hd,K=>{const F=(a,b,c)=>[q*a*r,y+b*r,c*r],o=nz([q*.30,.36,.88]);fin(K,[F(.112,.166,-.006),F(.160,.150,-.018),F(.212,.118,-.040),F(.254,.076,-.066),F(.280,.030,-.090)],[F(.122,.078,-.002),F(.158,.058,-.016),F(.196,.046,-.040),F(.236,.050,-.066),F(.280,.026,-.090)],.013*r,o,I.fin,{n:28})}));
   s.core(fp,()=>s.p(B.hd,K=>G.INN.stump(K,[q*.125*r,y+.128*r,-.002*r],[q*.9,.25,-.3],.026*r,CY,{seed:5+q,wires:4})))}
  // ---------- hair: a cloud of waves, wide at the ends, every strand rolling up
  for(const g of[1,-1]){const at0=[g*.05*r,y+.14*r,-.08*r],c=s.chain({b:B.hd,at:at0,n:6,len:.86,k:g>0?.1:.115,g:1,follow:.35,drag:.9,bend:.84,sway:.02,lim:-.13,up:-.36,rest:[[g*.1,-1,-.42],[g*.1,-1,-.32],[g*.08,-1,-.2],[g*.04,-1,-.12],[0,-1,-.08],[0,-1,-.06]]});
@@ -152,5 +155,5 @@ const ming=s=>{const d=s.d,hy=d.hip,Y=chY(s),y=headY(s),r=.95,fx=1.0,I=G.wearIds
  s.part('tail',()=>s.hang(t,K=>{const X=(u,rx,rz)=>[yt+.03-u,0,zt,rx,rz];tube(K,[X(-.02,.03,.03),X(.02,.052,.05),X(.2,.056,.053),X(.45,.050,.046),X(.7,.038,.034),X(.9,.026,.022),X(1.02,.022,.016)],28,28,I.tail,{cx:0,mat:M.bone,rot:PI});
   const e=yt+.03-1.0,z=zt;for(const q of[1,-1])fin(K,[[0,e+.10,z],[q*.03,e+.05,z],[q*.09,e+.015,z],[q*.16,e-.04,z-.012],[q*.215,e-.15,z-.025]],[[0,e-.045,z],[q*.04,e-.115,z],[q*.09,e-.15,z],[q*.15,e-.165,z-.012],[q*.215,e-.155,z-.025]],.015,[0,0,1],I.fin,{n:24})}));
  s.core('tail',()=>s.hang(t,K=>{ringY(K,0,zt,yt-.0,.03,.056,.054,GD2,24);G.INN.limb(K,[0,yt-.01,zt],[0,yt-.28,zt],.04,CY,9);G.INN.stump(K,[0,yt-.27,zt],[0,-1,0],.036,CY,{seed:4,wires:6,h:.9})}))};
-G.CAST.li=Object.assign(G.CAST.li,{dim:{...GD,hip:1.0,wst:.18,sh:.49,shw:.150,nk:.475,ul:.295,fl:.265,tl:.465,sl:.445,hw:.08},scale:1.03,mk:ming});
+G.CAST.li=Object.assign(G.CAST.li,{dim:{...GD,hip:1.0,wst:.18,sh:.49,shw:.150,nk:.475,ul:.295,fl:.265,tl:.465,sl:.445,hw:.08},scale:1.03,mk:ming,shardC:[0xf0ecf4,0x3a4696,0x8fc4ee]});
 }

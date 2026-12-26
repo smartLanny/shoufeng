@@ -58,7 +58,7 @@ void main(){
   #endif
   vec3 alb=vC.rgb; float br=texture2D(uN,vec2(vP.x+vP.z,vP.y)*1.7).r; float br2=texture2D(uN,vec2(vP.x*1.3-vP.z,vP.y*.35)*2.3).b;
   float glowT=0.,sd=.5; vec2 nm=vec2(0.);
-  if(vT>.5){ int t=int(vT+.5); vec4 R=uTR[t]; vec4 rp=uTP[t]; vec2 q=vU*rp.xy; vec2 dx=dFdx(q)*R.zw,dy=dFdy(q)*R.zw; vec4 c=textureGrad(uAt,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy); vec3 nt=textureGrad(uNm,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy).rgb; nm=(nt.rg-.502)*2.*uNk*(1.+uPk*.6); sd=mix(.5,nt.b,uPk); vec3 ca=c.rgb*c.rgb; { float bl=clamp((ca.b-max(ca.r,ca.g))*2.2,0.,1.); ca=mix(ca,vec3(dot(ca,vec3(.32,.5,.18))),bl*.82*uPk*uBl); } alb=mix(alb,ca,c.a); glowT=c.a*rp.z; }
+  if(vT>.5){ int t=int(vT+.5); vec4 R=uTR[t]; vec4 rp=uTP[t]; vec2 q=vU*rp.xy; vec2 dx=dFdx(q)*R.zw,dy=dFdy(q)*R.zw; vec4 c=textureGrad(uAt,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy); vec3 nt=textureGrad(uNm,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy).rgb; nm=(nt.rg-.502)*2.*uNk*(1.+uPk*.6); sd=mix(.5,nt.b,uPk); vec3 ca=c.rgb*c.rgb; { float bl=clamp((ca.b-max(ca.r,ca.g))*2.2,0.,1.); ca=mix(ca,vec3(dot(ca,vec3(.32,.5,.18))),bl*.82*uPk*uBl*(1.-rp.w)); } alb=mix(alb,ca,c.a); glowT=c.a*rp.z; }
   #ifdef SKIN
   if(m>10.5&&m<11.5){ vec2 q=(vP.xy-uFR.xy)/uFR.zw; if(vP.z>.02&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 c=texture2D(uFace,(q+(q.y<.3?uFM:uFC))*.5); alb=mix(alb,c.rgb*c.rgb,c.a); } }
   #endif
@@ -104,6 +104,10 @@ const HV=`uniform float uPx,uInkK; varying vec3 c; varying float z; attribute ve
 #ifdef SKIN
 varying vec3 vP;
 #endif
+
+#ifdef SKIN
+uniform vec3 uHk;
+#endif
 void main(){ vec3 p=position;
   #ifdef SKIN
   vec3 n=aS; vP=position;
@@ -114,7 +118,10 @@ void main(){ vec3 p=position;
   #ifdef SKIN
   { float bm=floor(aC.a*255./16.+.1); if(bm>13.5&&bm<14.5) p+=n*min(uKeen,1.)*KW; }
   #endif
-  sk(p,n); vec4 q=viewMatrix*vec4(p,1.); float d=-q.z; vec3 vn=mat3(viewMatrix)*n; float w=clamp(d*uPx*INK*uInkK,.0012,.03)*(1.-aL.a); q.xy+=normalize(vn.xy+1e-5)*w*min(1.,length(vn.xy)*1.6); q.z-=w*1.2; gl_Position=projectionMatrix*q; vec3 a=aC.rgb*aC.rgb; c=a*.05+vec3(.004,.004,.010); z=d;
+  sk(p,n); vec4 q=viewMatrix*vec4(p,1.); float d=-q.z; vec3 vn=mat3(viewMatrix)*n; float w=clamp(d*uPx*INK*uInkK,.0012,.03)*(1.-aL.a)*mix(1.,.62,smoothstep(2.6,5.2,d)); q.xy+=normalize(vn.xy+1e-5)*w*min(1.,length(vn.xy)*1.6); q.z-=w*1.2; gl_Position=projectionMatrix*q; vec3 a=aC.rgb*aC.rgb; c=a*.05+vec3(.004,.004,.010); z=d;
+  #ifdef SKIN
+  { float hm=floor(aC.a*255./16.+.1); if(hm>11.5&&hm<12.5) c=uHk; }
+  #endif
   #ifdef SKIN
   GONE
   #endif
