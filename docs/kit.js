@@ -2,11 +2,14 @@
 'use strict';
 {
 const T=THREE,CH=24;
-class Buf{constructor(fine){this.fine=fine;this.n=0;this.cap=4096;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new(fine?Float32Array:Uint8Array)(this.cap*4);this.ix=[]}
+class Buf{constructor(fine){this.fine=fine;this.n=0;this.cap=4096;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new(fine?Float32Array:Uint8Array)(this.cap*4);this.ix=[];this.h=null}
+  // how freely a vertex of a lock of hair swings (0 root, 1 tip of a long one) and which lock it is; see hair() in toon.js
+  lock(i,w,ph){if(!this.h||this.h.length<this.cap*4){const a=new Uint8Array(this.cap*4);if(this.h)a.set(this.h);this.h=a}this.h[i*4]=clamp(w)*255;this.h[i*4+1]=ph*255}
   grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',this.fine?Float32Array:Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
-  geo(){const g=new T.BufferGeometry(),n=this.n;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('aN',new T.BufferAttribute(this.nr.slice(0,n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(this.c.slice(0,n*4),4,true));g.setAttribute('aL',new T.BufferAttribute(this.fine?Uint16Array.from(this.l.subarray(0,n*4),v=>clamp(v/255)*65535+.5):this.l.slice(0,n*4),4,true));
+  geo(){const g=new T.BufferGeometry(),n=this.n;let l;if(this.fine){l=new Uint16Array(n*4);for(let i=0;i<l.length;i++)l[i]=clamp(this.l[i]/255)*65535+.5}else l=this.l.slice(0,n*4);
+    g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('aN',new T.BufferAttribute(this.nr.slice(0,n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(this.c.slice(0,n*4),4,true));g.setAttribute('aL',new T.BufferAttribute(l,4,true));if(this.h){const h=new Uint8Array(n*4);h.set(this.h.subarray(0,Math.min(n*4,this.h.length)));g.setAttribute('aH',new T.BufferAttribute(h,4,true))}
     g.setIndex(n>65535?new T.BufferAttribute(new Uint32Array(this.ix),1):new T.BufferAttribute(new Uint16Array(this.ix),1));g.computeBoundingSphere();return g}}
 G.Buf=Buf;
 // voxel occupancy, 0.5 m
@@ -81,12 +84,14 @@ class Kit{
   bake(prog){ // per-vertex AO + lamps
     const dirs=[];for(let i=0;i<13;i++){const y=1-(i+.5)/13*.93,r=Math.sqrt(1-y*y),t=i*2.39996;dirs.push([Math.cos(t)*r,y,Math.sin(t)*r])}const ds=[.55,1.15,2.1,3.6],ws=[1,.8,.55,.35];const S=G.solid;
     const all=[...this.ch.values()];const lh=new Map();for(const l of this.lamps){for(let a=Math.floor((l.x-l.r)/12);a<=Math.floor((l.x+l.r)/12);a++)for(let b=Math.floor((l.z-l.r)/12);b<=Math.floor((l.z+l.r)/12);b++){const k=a*1000+b;(lh.get(k)||lh.set(k,[]).get(k)).push(l)}}
-    const one=b=>{let lao=1,ll=[0,0,0];for(let i=0;i<b.n;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],nx=b.nr[i*4]/127,ny=b.nr[i*4+1]/127,nz=b.nr[i*4+2]/127;{
+    const one=(b,start,end)=>{let lao=1,ll=[0,0,0];for(let i=start;i<end;i++){const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],nx=b.nr[i*4]/127,ny=b.nr[i*4+1]/127,nz=b.nr[i*4+2]/127;{
         let tx,ty,tz;if(Math.abs(ny)<.9){const l=hyp(nx,nz);tx=nz/l;ty=0;tz=-nx/l}else{tx=1;ty=0;tz=0;const d=tx*nx;tx-=d*nx;ty-=d*ny;tz-=d*nz;const l=hyp(tx,ty,tz);tx/=l;ty/=l;tz/=l}const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;
         const ox=x+nx*.3,oy=y+ny*.3,oz=z+nz*.3;let occ=0;for(const d of dirs){const dx=tx*d[0]+nx*d[1]+bx*d[2],dy=ty*d[0]+ny*d[1]+by*d[2],dz=tz*d[0]+nz*d[1]+bz*d[2];for(let q=0;q<4;q++){const s=ds[q];if(S(ox+dx*s,oy+dy*s,oz+dz*s)){occ+=ws[q];break}}}lao=clamp(1.08-occ/13*1.12,.12,1);
         ll[0]=ll[1]=ll[2]=0;const L=lh.get(Math.floor(x/12)*1000+Math.floor(z/12));if(L)for(const l of L){const dx=l.x-x,dy=l.y-y,dz=l.z-z,dd=dx*dx+dy*dy+dz*dz;if(dd<l.r*l.r){const D=Math.sqrt(dd)+.001;let at=1-dd/(l.r*l.r);at=at*at/(1+dd*.09);const n=Math.max(0,(nx*dx+ny*dy+nz*dz)/D)*.75+.25;let v=1;const st=Math.min(8,D/.6|0);for(let q=1;q<st;q++){const t=q/st*(D-.7);if(t>.5&&S(ox+dx/D*t,oy+dy/D*t,oz+dz/D*t)){v=.12;break}}for(let c=0;c<3;c++)ll[c]+=l.c[c]*at*n*v}}}
         b.nr[i*4+3]=lao*127;for(let c=0;c<3;c++)b.l[i*4+c]=clamp(Math.sqrt(ll[c]/4))*255}};
-    let i=0;return{total:all.length,step(){if(i<all.length){one(all[i++]);return i/all.length}return 1}}}
+    // Large chunks can span multiple slices. Keep vertex order and all light samples.
+    let i=0,j=0;return{total:all.length,step(){if(i===all.length)return 1;const b=all[i],end=Math.min(j+4096,b.n);one(b,j,end);
+      if(end===b.n){i++;j=0;return i/all.length}j=end;return (i+j/b.n)/all.length}}}
   meshes(){const m=G.wMat=G.worldMat(),c=G.cMat=G.clothMat(),out=[];for(const b of this.ch.values()){if(!b.n)continue;const me=new T.Mesh(b.geo(),b.two?c:m);me.castShadow=me.receiveShadow=true;me.matrixAutoUpdate=false;out.push(me)}this.ch.clear();return out}
 }
 G.Kit=Kit;

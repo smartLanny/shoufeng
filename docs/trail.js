@@ -23,6 +23,7 @@ class Trail{
         vec3 o=mix(q*.55,q*1.05,smoothstep(.3,.8,y));o=mix(o,vec3(1.9,1.9,1.85)*mix(q,vec3(1.),.75),hot*.6);o=mix(o,vec3(2.3),edge*.8);
         o=mix(vec3(.02,.02,.045),o,smoothstep(inn+.03,inn+.085,y));   // one ink line on the inside
         gl_FragColor=vec4(o,a);}`}));
+    g.addEventListener('dispose',()=>this.m.material.dispose());
     this.m.frustumCulled=false;this.m.visible=false;this.m.renderOrder=4;this.on=false;this.k=0;this.h=[]}
   // a smooth curve through the last poses of the blade
   build(){const H=this.h,n=H.length,p=this.p,cr=(a,b,c,d,u)=>{const m=(c-a)*.5,q=(d-b)*.5,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*b+(u3-2*u2+u)*m+(3*u2-2*u3)*c+(u3-u2)*q};

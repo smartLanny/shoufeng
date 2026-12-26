@@ -1,10 +1,10 @@
-// Head measures, one line per girl, read off her official sheet against the model at the same standing height.
+// Head measures, one line per girl, read off our own design sheet against the model at the same standing height.
 // e size of the head, up how full the hair stands on the crown (head radii), side and rear how far it stands off beside and behind, dy how far the head sits lower (m)
 'use strict';
 // what a hair picture is multiplied by, and what is added, to land on the colour of the head sheet
 G.HAIR={liq:[0.42,0.45,0.80,0.045],li:[0.394,0.466,0.881,0.03],tao:[1,0.846,1.361,0],gen:[0.983,0.753,0.897,0.01],long:[0.93,0.90,1.42,0.02],shen:[0.906,0.878,1.966,0],shang:[1.12,.95,1.52,0],shuo:[0.978,0.837,0.906,0],nuo:[0.719,0.725,1.001,0],mu:[1.38,.54,.52,0],qi:[0.85,0.994,1.348,0.02],lix:[0.614,0.626,0.601,0]};
 // the same for the side and back hair, which is cut from other pictures than the fringe (test/calib2.js); a girl not named here uses her line above
-G.HAIRS={mu:[1.455,.742,.565,0],gen:[1.36,1.10,1.42,.01],li:[.513,.66,.8,.03],lix:[1.041,.952,.878,0],shen:[1.207,1.072,1.335,0],shang:[1.36,1.20,1.36,0]};
+G.HAIRS={mu:[1.455,.76,.69,0],gen:[1.36,1.10,1.42,.01],li:[.513,.66,.8,.03],lix:[1.36,1.24,1.16,.004],shen:[1.207,1.072,1.335,0],shang:[1.36,1.20,1.36,0]};
 // her skin, brought to the colour on her head sheet in her own arena (test/calib.js)
 G.SKIN={li:[1.008,0.864,0.975],liq:[0.992,0.77,0.822],lix:[0.71,0.795,0.978],long:[0.993,0.824,0.874],shuo:[1.055,1.012,1.202],shen:[1.019,0.904,1.158],shang:[1.034,.899,1.139],qi:[1.021,0.8,0.934],tao:[1.06,0.826,0.787],gen:[1.059,0.745,0.719],nuo:[1.046,0.765,0.702],mu:[1.04,0.708,0.654]};
 // the colour the ends of the hair run out to, and how strongly

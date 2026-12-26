@@ -1,6 +1,11 @@
 // 收锋 — shared helpers
 'use strict';
 const G = {};
+if(typeof document!=='undefined'){
+  G.VER=(v=>v?'?v='+v:'')(document.documentElement.dataset.v);
+  // Right after an update a page can be put together from old and new files and fail to start. Fetch it once more, and only once.
+  const again=()=>{if(G.ready)return;try{const k='shoufeng.again',n=performance.getEntriesByType('navigation')[0];if(sessionStorage.getItem(k)&&(!n||n.type==='reload'))return;sessionStorage.setItem(k,1)}catch(e){return}location.reload()};
+  addEventListener('error',again);addEventListener('unhandledrejection',again)}
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, TAU=Math.PI*2, PI=Math.PI;
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 const damp=(a,b,k,dt)=>lerp(b,a,Math.exp(-k*dt));

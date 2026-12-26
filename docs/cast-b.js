@@ -192,7 +192,7 @@ const nuo=s=>{lean(s);const d=s.d,hy=d.hip,Y=chY(s),y=headY(s),r=.95,I=G.wearIds
   // ring
   face_(K,RG,RO,()=>{K.tube(circ(44,t=>[Math.sin(t)*.041,0,Math.cos(t)*.043]),.0125,12,0x3fc6da,M.stone);K.tube(circ(44,t=>[Math.sin(t)*.0475,.0080,Math.cos(t)*.0495]),.0022,5,0xc8f6fa,M.stone)});
   for(const q of[1,-1]){const p=[q*.1005*r,y+.052*r,-.004];bead(K,p,.0036,GO);links(K,[p,[p[0]+q*.003,p[1]-.018,p[2]]],3,.0010,GO);K.lathe(p[0]+q*.003,p[1]-.052,p[2],[[.0004,0],[.0062,.014],[.0050,.024],[.0006,.034]],6,0x4fb4e6,M.stone,{cap:false,j:0})}});
- {const c=s.chain({b:B.hd,root:1,at:[.165,y+.09,-.085],n:5,len:.32,k:.55,g:1,follow:.55,drag:.9,bend:.5,sway:.03,lim:-.05,up:-.3,rest:[[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0]]});
+ {const c=s.chain({b:B.hd,root:1,at:[.165,y+.09,-.085],n:5,len:.32,k:.55,g:1,follow:.55,drag:.9,bend:.5,sway:.03,lim:-.05,up:-.6,rest:[[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0]]});
   s.hang(c,K=>gather(K,[RG.map((v,k)=>v-RO[k]*.006),[.142,y+.234,-.050],[.172,y+.220,-.076],[.196,y+.160,-.092],[.186,y+.090,-.090],[.196,y+.030,-.074],[.182,y-.030,-.030],[.188,y-.080,.050],[.146,y-.112,.132],[.172,y-.160,.140],[.150,y-.208,.134],[.112,y-.236,.128]],t=>.016+.030*smooth(.02,.28,t)-.012*smooth(.34,.5,t)*smooth(.8,.55,t)-.018*smooth(.72,.98,t),24,83,[la,lb],{w:.0215,wave:.5}))}
  s.p(B.hd,K=>{
   // the blossom over her left ear

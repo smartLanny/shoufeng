@@ -1,5 +1,7 @@
 # 给修改这个仓库的人和 AI 助手
 
+第一次来先读 [HANDOFF.md](HANDOFF.md)：游戏是什么、画风底线、哪些地方一改就坏。要做的事在 [TASKS.md](TASKS.md)。
+
 《收锋》是手机浏览器里的一对一拼刀游戏。three.js 加普通脚本，**没有编译步骤**，`docs/` 就是线上的样子，GitHub Pages 直接发布它。
 
 | 目录 | 内容 |
@@ -54,7 +56,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 机体开裂和掉落的碎片 | `parts.js`，旧机体的部位登记在 `brkfit.js` |
 | 画风：平涂、墨线、裂纹 | `toon.js`，底层渲染和抗锯齿 `gfx.js` |
 | 贴图的载入和绘制 | `paint.js`，位置表在 `art.js` 的 `G.PACK` |
-| 骨架、头发 | `rig.js`（骨头最多 38 根） |
+| 骨架、头发 | `rig.js`（骨头最多 44 根） |
 | 每个人的头型、发色、腮红、眼睛、腿和腰 | `heads.js` 里的表 |
 | 人物模型 | 溟 `ming.js`，Q 版溟、陶、哏、朔、珑、参商 `cast.js`，糯、幕、绮 `cast-b.js`，白龙 `dragon.js`，作为对手的溟 `cast2.js`（同一代号后载入的会盖掉先载入的，`kin.js` 和 `cast2.js` 里还留着几个旧模型），五台机械和兵器 `mech.js`，壳子下面的骨架 `inner.js`，公用零件 `people.js`、`girls.js`、`chibi.js`、`machines.js` |
 | 场地、水面 | `arenas.js`、`water.js`，拼几何体的工具 `kit.js` |
@@ -81,17 +83,19 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 任何东西 | `npm test`、`saves` |
 | 触屏、暂停 | `touch`、`pause`，横屏划动和放不放得下 `land` |
 | 载入、开场、结局 | `race`（连点和中途返回）、`endfresh`（直接打归一到结局） |
+| 横屏、电脑大屏、键盘 | `wide`（十一个页面，四种窗口），`keys`（只用键盘走一遍） |
+| 头发 | `hairfilm gen 图名`（对决里的连续帧，上排对手，下排溟） |
 | 界面 | `pages 390 844 p`、`pages 844 390 q`，路线图和设置 `flow menu`，教学 `tut` |
 | 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看）、`near nuo`（对决里的脸和头部近照）、`turn 目录 qi,nuo`（头部六个角度） |
 | 手、手臂、裙子 | `hand tao`、`armface qi`（手臂挡脸的帧占多少）、`skirt tao`（腿有没有穿出来） |
-| 部位和破坏 | `brk tao`（全部打坏的样子）、`crash dispose tao,gen`（打坏再换场，不能报错） |
+| 部位和破坏 | `brk tao`（全部打坏的样子）、`brkone 图名 tao`（每处单独打断，看烧黑有没有越界）、`crash dispose tao,gen`（打坏再换场，不能报错） |
 | 性能 | `tri qi,tao`（一帧画多少三角形），`lodcmp tao 名字`（改精度前后各拍一张对比） |
 | 白龙、绮的手臂 | `dragon`（变身到最后一次收锋），`arm`（背后的手臂劈一刀的连续帧） |
 | 刀有没有碰上 | `contact 0 tao qi`：每次碰刀离两把刀各差多少米，打印 MISS 就是差得多 |
 | 动作、刀光 | `film tao clash`、`seq tao`（连续帧，看有没有闪跳）、`blades tao`（两把刀离多远）、`card2 tao`（危险提示） |
 | 磨刀、收尾、二阶段 | `bind sang b`、`winshot tao`、`evs long 1 turn 8 .4`，醒来那段 `flow wake`，输掉的画面 `lose` |
 | 场地 | `place reeds,moon` |
-| 难度、出招节奏 | `quick tao,gen .8 0 90`：电脑模拟的玩家，每刀有八成把握，打一场。`bal sang .8 3` 打三场 |
+| 难度、出招节奏 | `quick tao,gen .8 0 90`：电脑模拟的玩家，每刀有八成把握，打一场。`bal sang .8 3` 打三场。`sig tao`：每个阶段出了哪几串招。`spam sang`：只会连划、不拼刀的玩家 |
 | 连战 | `crash` |
 
 这些测试大多只出图或打印数值，不会自己判断对错，返回成功不等于没问题，要看图、读输出。
@@ -106,4 +110,4 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 6. 检查没过不要合。Pages 直接发布 `main`，合进去的错误马上就会到玩家手里。
 7. 合进 `main` 以后，GitHub Pages 会自动更新，一般几分钟。浏览器会缓存十分钟左右，没看到变化就等一下再刷新。
 
-维护者有时会把工作区里的新版本整批合进来，改动会比较多。准备大改之前，先看最近的提交，或者开一个 issue 说一声。
+准备大改之前，先看最近的提交和没合的 PR，或者开一个 issue 说一声。

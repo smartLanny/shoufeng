@@ -106,5 +106,5 @@ const mk=s=>{const d=s.d,Y=chY(s),y=headY(s),hy=d.hip,sy=Y+d.sh-.18,I=G.wearIds(
  return y+.62};
 const SH=[],st=(P,O,r)=>(s,j,l)=>s.p(B.hd,K=>{for(const p of P)G.frameStub(K,[p[0],j.hd+p[1],p[2]],O,r,l)});
 const armF=q=>(s,j,l)=>{const x=q*j.d.shw;s.p(q>0?B.fL:B.fR,K=>G.frameBone(K,[x,j.ey-.02,0],[x,j.wy+.02,0],.05,l,q));s.p(q>0?B.x2:B.w,K=>G.frameStub(K,[0,.02,0],[0,1,0],.05,l))};
-Object.assign(G.CAST.long2,{dim:DIM,mk,pack:'long2',parts:null,frames:{clawR:armF(-1),clawL:armF(1),hornL:st([[.075,.225,-.03]],[.5,.8,-.7],.04),hornR:st([[-.075,.225,-.03]],[-.5,.8,-.7],.04)}});
+Object.assign(G.CAST.long2,{dim:DIM,mk,burn:{hornL:.22,hornR:.22},pack:'long2',parts:null,frames:{clawR:armF(-1),clawL:armF(1),hornL:st([[.075,.225,-.03]],[.5,.8,-.7],.04),hornR:st([[-.075,.225,-.03]],[-.5,.8,-.7],.04)}});
 }

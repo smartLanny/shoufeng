@@ -1,0 +1,4 @@
+// node spam.js ids 几场 [隔几秒划一次 .34] : 对手出刀就往左连划，别的时候只会斩、一刀不拼的玩家，看拼刀能不能整个绕过去。打印赢了几场、挨了几下、拼了几次
+const{start}=require('./lib');const[,,ids='sang,nuo,mu,gen,lix',n='3',gap='.34']=process.argv;(async()=>{const r=await start({save:{full:1}});
+await r.ev(`(()=>{let t=0,c=0;G.bot=()=>{const D=G.D;if(!D||D.over||D.mode!=='fight')return;if(D.bind){D.drag(.05);return}t-=1/60;c-=1/60;if(D.f.state==='str'&&t<=0){D.swipe('left');t=${+gap}}else if(c<=0&&D.p.state==='idle'){D.press('a');D.release('a');c=.12}}})()`);
+for(const id of ids.split(','))for(let i=0;i<+n;i++){await r.duel(id,{quick:true,noTeach:true});let t=0;while(t<180&&!await r.ev('G.D.over')){await r.run(240);t+=4}console.log(id,await r.ev('JSON.stringify({赢:G.D.over,秒:G.D.n.t|0,血:G.D.p.hp|0,满血:G.D.p.hpM,挨打:G.D.n.hurt,拼刀:G.D.n.clash})'))}await r.b.close()})()

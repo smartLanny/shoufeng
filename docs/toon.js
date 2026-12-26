@@ -13,9 +13,13 @@ void side(inout vec3 p,float m){ if(int(aB.x+.5)!=2||uFR.x<-8.) return; float r=
   p.z-=k*.62*min(abs(p.x),.13*r)*(f?smoothstep(0.,(uMo<0.?.15:.04)*r,p.z)*smoothstep(.04,.22,y):max(smoothstep(-.17*r,-.01*r,p.z),smoothstep(.115*r,.135*r,abs(p.x))*(m>11.5&&m<12.5?0.:1.)));
   if(f&&p.z>0.) p.z-=k*max(uMo,0.)*.021*r*exp(-pow((y-.212)/.030,2.))*smoothstep(.034*r,.012*r,abs(p.x)); }
 uniform float uKeen; uniform float uBk[14]; varying float vBk;
-#define GONE { float bk=aB.w>.5||aB.w<-.5?uBk[int(abs(aB.w)+.5)]:0.; vBk=aB.w>.5?bk:0.; if(aB.w>.5?bk>1.5:(aB.w<-.5&&bk<1.5)) gl_Position=vec4(2.,2.,1e5,1.); }
+#define GONE { float bk=aB.w>.5||aB.w<-.5?uBk[int(abs(aB.w)+.5)]:0.; vBk=aB.w>.5?bk:aB.w<-.5||int(aB.x+.5)==15?-1.:0.; if(aB.w>.5?bk>1.5:(aB.w<-.5&&bk<1.5)) gl_Position=vec4(2.,2.,1e5,1.); }
 #define KW .009
-void sk(inout vec3 p,inout vec3 n){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 q=vec4(p,1.); p=vec3(dot(a,q),dot(b,q),dot(c,q)); n=normalize(vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n))); }
+// Hair is not one sheet: every lock trails the head by its own spring, some quick and some slow, and stirs a little when she stands. uLag: how far the quick and the slow one hang behind (world), w = her size; uAir: her right hand side, w = time
+attribute vec4 aH; uniform vec4 uLag[2]; uniform vec4 uAir;
+void hair(inout vec3 p){ if(aH.x<=0.||uLag[0].w<=0.) return; float w=aH.x,f=aH.y,g=fract(f*7.31),s=uLag[0].w; vec3 d=mix(uLag[0].xyz,uLag[1].xyz,f)*(.65+.7*g);
+  float t=uAir.w,a=sin(t*(1.15+.5*g)+f*6.2832-w*1.7)+.45*sin(t*2.3+g*6.2832-w*2.6); d+=uAir.xyz*(a*(.011+uLag[1].w*.022)+(f-.5)*uLag[1].w*.05)*s; d*=w; d.y+=min(dot(d,d)/(.5*s),.06*s); p+=d; }
+void sk(inout vec3 p,inout vec3 n){ int i=int(aB.x+.5)*3; vec4 a=uB[i],b=uB[i+1],c=uB[i+2]; if(aB.z>0.){ int j=int(aB.y+.5)*3; a=mix(a,uB[j],aB.z);b=mix(b,uB[j+1],aB.z);c=mix(c,uB[j+2],aB.z); } vec4 q=vec4(p,1.); p=vec3(dot(a,q),dot(b,q),dot(c,q)); n=normalize(vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n))); hair(p); }
 #else
 void sk(inout vec3 p,inout vec3 n){}
 #endif
@@ -26,11 +30,14 @@ const VS=`
 `+PRE+`
 varying vec3 vW,vP,vN; varying vec4 vC; varying float vM; varying vec2 vU; varying float vT;
 #ifdef SKIN
+varying vec4 vDm; uniform highp int uDb[8]; // which bones a burn may reach, 24 a word
+float dmOn(int k,int b){ return float((uDb[k*2+b/24]>>(b%24))&1); }
 varying float vE; varying vec4 vL; // vE: how far to her left the eye stands. vL: the normal in her own space, and how squarely this spot faces the eye
 #endif
 void main(){
   vec3 p=position,n=aN.xyz;
   #ifdef SKIN
+  { int bx=int(aB.x+.5),by=int(aB.y+.5); for(int k=0;k<4;k++) vDm[k]=mix(dmOn(k,bx),dmOn(k,by),aB.z); }
   vL=vec4(n,0.); vE=0.; { float mm=floor(aC.a*255./16.+.1); if(mm>10.5&&mm<11.5){ vec3 a=p,b=n; sk(a,b); vL.w=dot(b,normalize(uCam-a)); vec3 hx=vec3(uB[6].x,uB[7].x,uB[8].x); vE=dot(normalize(hx),normalize(uCam-a)); } }
   #endif
   vP=position; vM=floor(aC.a*255./16.+.1); vC=vec4(aC.rgb*aC.rgb,aN.w);
@@ -54,15 +61,16 @@ const FS=`
 #include <packing>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
+${G.pcf}
 uniform vec4 uHt,uHe,uHs; uniform float uHf; uniform vec3 uHd; uniform float uHc; uniform sampler2D uN,uAt,uNm; uniform float uNk,uPk,uBl; uniform vec4 uTR[24]; uniform vec4 uTP[24]; uniform float uT,uFogK,uFogS,uGlow; uniform vec3 uCam,uKey,uShC,uLtC,uSunC,uFogC,uFogD;
-uniform vec4 uLP[6]; uniform vec3 uLC[6];
+uniform int uLights; uniform vec4 uLP[6]; uniform vec3 uLC[6];
 varying vec3 vW,vP,vN; varying vec4 vC; varying float vM; varying vec2 vU; varying float vT;
 #ifdef SKIN
 uniform vec4 uFlash; uniform vec4 uHeat; uniform float uKeen; uniform vec3 uRim; uniform float uDis,uLit,uTone; uniform sampler2D uFace; uniform vec4 uFR; uniform float uBu; uniform vec2 uFC,uFM; uniform float uWr; varying float vE; varying vec4 vL; uniform sampler2D uFS; uniform vec3 uSk; uniform vec3 uSs; uniform float uGy; // uFS: the shadow the hair throws on the face, uSk: her skin's own balance. uWr: from this depth on the drawing goes round the side of a very round head
 
 #endif
 #ifdef SKIN
-varying float vBk; uniform vec3 uBkC;
+varying float vBk; uniform vec3 uBkC; uniform vec4 uDm[4]; varying vec4 vDm; // uDm: where a part was torn off (bind pose) and how far the burn reaches
 // cracks: edges of broken cells, spreading as k grows. x: how deep in the crack, y: its glowing heart
 vec2 crack(vec3 p,float k){ vec2 q=vec2(p.x+p.z*.8,p.y)*15.,g=floor(q),f=q-g; float a=9.,b=9.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)),h=g+o; vec2 r=fract(sin(vec2(dot(h,vec2(127.1,311.7)),dot(h,vec2(269.5,183.3))))*43758.5453); float d=length(o+r-f); if(d<a){b=a;a=d;}else if(d<b)b=d; } float e=b-a,m=texture2D(uN,p.xy*1.3+p.z).r; float w=.13*k*smoothstep(1.-k*.95-.12,1.-k*.95+.12,m+.2); w=max(w,min(length(fwidth(q))*.9,.22)*smoothstep(.004,.03,w)); /* never thinner than a pixel, or it turns to dots */ return vec2(1.-smoothstep(w*.75,w,e),1.-smoothstep(w*.22,w*.45,e)); }
 #endif
@@ -76,22 +84,22 @@ void main(){
   float m=vM; vec3 V=uCam-vW; float D=length(V); V/=D; vec3 N=normalize(vN); bool back=dot(N,V)<0.; 
   if(!(m>10.5&&m<11.5)) if(back) N=-N;
   if(m>11.5&&m<12.5){ N.y*=mix(1.,.06,smoothstep(.16,-.02,vP.y-uFR.y)); N=normalize(N); } // hanging hair takes its light from the side: where it falls over the shoulders it would turn white in one line
-  #ifdef SKIN
-  if(uDis>0.){ float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; if(nn<uDis*1.15-.05) discard; }
+  #ifdef DISSOLVE
+  float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; if(uDis>0.&&nn<uDis*1.15-.05) discard;
   #endif
   vec3 alb=vC.rgb; float br=texture2D(uN,vec2(vP.x+vP.z,vP.y)*1.7).r; float br2=texture2D(uN,vec2(vP.x*1.3-vP.z,vP.y*.35)*2.3).b;
   float fa=0.; float glowT=0.,sd=.5; vec2 nm=vec2(0.);
-  if(vT>.5){ int t=int(vT+.5); vec4 R=uTR[t]; vec4 rp=uTP[t]; vec2 q=vU*rp.xy; vec2 dx=dFdx(q)*R.zw,dy=dFdy(q)*R.zw; vec4 c=textureGrad(uAt,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy); vec3 nt=textureGrad(uNm,R.xy+clamp(fract(q),.0008,.9992)*R.zw,dx,dy).rgb; nm=(nt.rg-.502)*2.*uNk*(1.+uPk*.6); sd=mix(.5,nt.b,uPk); vec3 ca=c.rgb*c.rgb; { float bl=clamp((ca.b-max(ca.r,ca.g))*2.2,0.,1.); ca=mix(ca,vec3(dot(ca,vec3(.32,.5,.18))),bl*.82*uPk*uBl*(1.-rp.w)); } if(m>11.5&&m<12.5) { { vec4 h=abs(vT-uHf)<.5||abs(vT-uHc)<.5?uHt:uHs; ca=clamp(ca*h.rgb+h.a,0.,1.); } ca=mix(ca,uHe.rgb*(.55+.9*dot(c.rgb,vec3(.333))),uHe.a*max(smoothstep(.52,.02,vU.y)*(uWr>0.?.5:1.)*max(smoothstep(-.02,.03,vP.z),smoothstep(.04,-.24,vP.y-uFR.y)),(uWr>0.?smoothstep(.16,-.26,vP.y-uFR.y)*step(vP.z,.02):.8*smoothstep(-.02,-.60,vP.y-uFR.y)))*step(.5,abs(vT-uHc))); } alb=mix(alb,ca,c.a); glowT=c.a*rp.z; }
+  if(vT>.5){ int t=int(vT+.5); vec4 R=uTR[t]; vec4 rp=uTP[t]; vec2 q=vU*rp.xy; vec2 dx=dFdx(q)*R.zw,dy=dFdy(q)*R.zw,uv=R.xy+clamp(fract(q),.0008,.9992)*R.zw; vec4 c=textureGrad(uAt,uv,dx,dy); if(uNk!=0.||uPk!=0.){vec3 nt=textureGrad(uNm,uv,dx,dy).rgb; nm=(nt.rg-.502)*2.*uNk*(1.+uPk*.6); sd=mix(.5,nt.b,uPk);} vec3 ca=c.rgb*c.rgb; { float bl=clamp((ca.b-max(ca.r,ca.g))*2.2,0.,1.); ca=mix(ca,vec3(dot(ca,vec3(.32,.5,.18))),bl*.82*uPk*uBl*(1.-rp.w)); } if(m>11.5&&m<12.5) { { vec4 h=abs(vT-uHf)<.5||abs(vT-uHc)<.5?uHt:uHs; ca=clamp(ca*h.rgb+h.a,0.,1.); } ca=mix(ca,uHe.rgb*(.55+.9*dot(c.rgb,vec3(.333))),uHe.a*max(smoothstep(.52,.02,vU.y)*(uWr>0.?.5:1.)*max(smoothstep(-.02,.03,vP.z),smoothstep(.04,-.24,vP.y-uFR.y)),(uWr>0.?smoothstep(.16,-.26,vP.y-uFR.y)*step(vP.z,.02):.8*smoothstep(-.02,-.60,vP.y-uFR.y)))*step(.5,abs(vT-uHc))); } alb=mix(alb,ca,c.a); glowT=c.a*rp.z; }
   #ifdef SKIN
   if(m>10.5&&m<11.5){ vec2 q=(vP.xy+vec2(sign(vP.x)*max(0.,uWr-vP.z)*.36,0.)-uFR.xy)/uFR.zw; alb*=uSk; if(uWr<0.){ float ex=abs(q.x-.5)-.248,W=.105,k=.30*smoothstep(.62,.97,abs(vE)); q.x+=sign(q.x-.5)*ex*k*(1.-smoothstep(0.,W,abs(ex)))*smoothstep(.36,.42,q.y)*smoothstep(.68,.62,q.y); } if(vP.z>(uWr<0.?-.03:-.12)&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 c=texture2D(uFace,(q+(q.y<.3?uFM:uFC))*.5,-.8); c.a*=smoothstep(.000,.020,vP.z/uFR.w*.236+step(0.,uWr)); fa=c.a; alb=mix(alb,pow(c.rgb,vec3(2.55,2.62,2.42))*(1.+.16*smoothstep(.80,.92,min(c.r,c.g))*step(.36,q.y))*(q.y<.30?vec3(1.0,.74,.79):vec3(1.05)),c.a); } }
   #endif
   float sh=1.;
   #if NUM_DIR_LIGHT_SHADOWS > 0
-  if(receiveShadow){ sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]); }
+  if(receiveShadow){ sh=sunShade(); }
   #endif
   vec3 K=normalize(uKey); float d=dot(N,K)*.5+.5;
   // folds and seams only push the edge between light and shade
-  { vec3 px=dFdx(vW),py=dFdy(vW); vec2 ux=dFdx(vU),uy=dFdy(vU); float dt=sign(ux.x*uy.y-uy.x*ux.y); vec3 Tn=(px*uy.y-py*ux.y)*dt,Bn=(py*ux.x-px*uy.x)*dt; float lt=dot(Tn,Tn),lb=dot(Bn,Bn); if(lt>0.&&lb>0.) d+=nm.x*dot(Tn,K)*inversesqrt(lt)+nm.y*dot(Bn,K)*inversesqrt(lb); } d+=min(0.,sd-.48)*1.15; d*=mix(.62,1.,vC.a); if(m>11.5&&m<12.5) sh=mix(sh,1.,mix(.88,.95,smoothstep(-.05,.05,vP.y-uFRy))); d=min(d,mix(.40,1.,sh)); if(m>10.5&&m<11.5) d=max(d,.64); if(uWr>0.&&m>11.5&&m<12.5) { d=max(d,.64*smoothstep(.72,.84,vC.a)); if(vP.z<0.) alb*=1.-.20*exp(-pow((vP.y-uFR.y-.27)/.10,2.)); } /* the small one's hair is flat colour, dark only in the gaps */ float aw=fwidth(d)*.8+.006;
+  if(uNk!=0.){ vec3 px=dFdx(vW),py=dFdy(vW); vec2 ux=dFdx(vU),uy=dFdy(vU); float dt=sign(ux.x*uy.y-uy.x*ux.y); vec3 Tn=(px*uy.y-py*ux.y)*dt,Bn=(py*ux.x-px*uy.x)*dt; float lt=dot(Tn,Tn),lb=dot(Bn,Bn); if(lt>0.&&lb>0.) d+=nm.x*dot(Tn,K)*inversesqrt(lt)+nm.y*dot(Bn,K)*inversesqrt(lb); } d+=min(0.,sd-.48)*1.15; d*=mix(.62,1.,vC.a); if(m>11.5&&m<12.5) sh=mix(sh,1.,mix(.88,.95,smoothstep(-.05,.05,vP.y-uFRy))); d=min(d,mix(.40,1.,sh)); if(m>10.5&&m<11.5) d=max(d,.64); if(uWr>0.&&m>11.5&&m<12.5) { d=max(d,.64*smoothstep(.72,.84,vC.a)); if(vP.z<0.) alb*=1.-.20*exp(-pow((vP.y-uFR.y-.27)/.10,2.)); } /* the small one's hair is flat colour, dark only in the gaps */ float aw=fwidth(d)*.8+.006;
   float thr=.5+(br-.5)*.06+(br2-.5)*.05; if(m>9.5&&m<11.5) thr=.47; if(m>11.5&&m<12.5) thr=.46; 
   float lit=st(thr,d,aw), deep=1.-st(thr-.2,d,aw);
   // the shadow is the colour's own darker neighbour, not grey
@@ -124,7 +132,7 @@ void main(){
   #endif
   vec3 R=reflect(-V,N); float nv=max(0.,dot(N,V));
   if(m>5.5&&m<6.5){ float b=st(.34,R.y+(br2-.5)*.1,.03+fwidth(R.y)); float b2=st(.72,dot(R,K),.02+fwidth(R.y)); col=mix(alb*uShC*.75,alb*1.05*uLtC,b); col+=b2*(alb*.7+.22)*uLtC; col=mix(col,alb*uShC*.42,(1.-st(-.25,R.y,.04))*.7); }
-  else if(m>8.5&&m<9.5){ float g=st(.955,dot(N,normalize(K+V)),.006+fwidth(nv)*.5); col+=g*.3*uLtC; float s=st(.8,br2*.6+br*.4,.03)*.0; col*=1.-s; }
+  else if(m>8.5&&m<9.5){ float g=st(.955,dot(N,normalize(K+V)),.006+fwidth(nv)*.5); col+=g*.3*uLtC*mix(vec3(1.),alb/max(.2,max(alb.r,max(alb.g,alb.b))),.75); /* the shine on gold is gold */ float s=st(.8,br2*.6+br*.4,.03)*.0; col*=1.-s; }
   else if(m>11.5&&m<12.5&&vT>.5){ float s1=smoothstep(.70,.92,sd)*.24*(.35+.65*lit);
     #ifdef SKIN
     // the crown carries one soft ring of light, broken up along the strands; below it hair sinks into its own shade towards the nape
@@ -142,12 +150,21 @@ void main(){
   else if(m>14.5){ float hv=.45+1.1*smoothstep(.3,.72,br); col=col*(1.-min(.45,uHeat.a*.3))+uHeat.rgb*uHeat.a*hv*mix(.1,.55,smoothstep(.45,.75,br))*.8; }
   #endif
   // lamps: also in flat steps
-  vec3 pl=vec3(0.); for(int i=0;i<6;i++){ vec3 q=uLP[i].xyz-vW; float dd=dot(q,q),r=uLP[i].w; float at=max(0.,1.-dd/(r*r)); at*=at; if(at>0.){ q*=inversesqrt(dd+.0001); pl+=uLC[i]*at*(.16+.84*st(.42,dot(N,q)*.5+.5-.08,aw+.02)); } } col+=alb*pl/(1.+max(pl.r,max(pl.g,pl.b))*.9)*.62;
+  vec3 pl=vec3(0.); for(int i=0;i<uLights;i++){ vec3 q=uLP[i].xyz-vW; float dd=dot(q,q),r=uLP[i].w; float at=max(0.,1.-dd/(r*r)); at*=at; if(at>0.){ q*=inversesqrt(dd+.0001); pl+=uLC[i]*at*(.16+.84*st(.42,dot(N,q)*.5+.5-.08,aw+.02)); } } col+=alb*pl/(1.+max(pl.r,max(pl.g,pl.b))*.9)*.62;
   #ifdef SKIN
   float w2=fwidth(nv)+.01; vec3 Ls=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz); float rs=st(.12,dot(N,Ls),.05)*sh; float rim=1.-st(m>9.5&&m<11.5?.22:.3,nv,w2); if(!back) col+=rim*rs*(alb*.55+.07)*uSunC*.62;
   col=mix(col,uFlash.rgb,min(1.,uFlash.a*(.03+.8*rim))); col*=uTone;
-  if(uDis>0.){ float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; col+=vec3(1.,.62,.3)*1.8*smoothstep(.12,.0,nn-(uDis*1.15-.05)); }
+  #ifdef DISSOLVE
+  if(uDis>0.) col+=vec3(1.,.62,.3)*1.8*smoothstep(.12,.0,nn-(uDis*1.15-.05));
+  #endif
   if(vBk>.02&&vBk<1.5){ vec2 c=crack(vP,vBk); col=mix(col,vec3(.012,.012,.02),c.x); col+=uBkC*c.y*(.75+.25*sin(uT*9.+vP.y*20.)); }
+  // round a broken part her shell is burnt open: soot, an ember edge, and the dark machine inside with its lines lit
+  if(vBk>-.5&&!(m>10.5&&m<12.5)) for(int i=0;i<4;i++){ vec4 q=uDm[i]; if(q.w<.01) continue; float e=1.-distance(vP,q.xyz)/q.w-(1.-vDm[i])*1.7; if(e<-.6) continue;
+    float n0=texture2D(uN,vec2(vP.x+vP.z*.7,vP.y)*1.1).r-.5,n1=texture2D(uN,vec2(vP.x-vP.z*.7,vP.y)*3.7).b-.5; e+=n0*1.0+n1*.12;
+    float aw2=fwidth(e)+.004,in1=smoothstep(.40-aw2,.40+aw2,e); col*=1.-.62*smoothstep(-.02,.36,e);
+    float rib=smoothstep(.30,.38,abs(fract(vP.y*9.+n0*.5)-.5)); vec3 mt=mix(vec3(.030,.030,.042),vec3(.105,.108,.13),lit)*(1.-.35*rib);
+    float ln=smoothstep(.10,.05,abs(fract(vP.y*6.5+n0*.8)-.5))*step(.5,fract((vP.x-vP.z)*3.1+floor(vP.y*6.5)*.37)); mt+=uBkC*ln*(.42+.24*sin(uT*5.+vP.y*30.));
+    col=mix(col,mt,in1); col+=uBkC*(1.-smoothstep(.004,.022+aw2*.5,abs(e-.40)))*(.42+.14*sin(uT*7.+n1*30.)); }
   if(m>7.5&&m<8.5) col=alb*mix(.25,1.9,uLit);
   col+=alb*glowT*uLit*1.6;
   #endif
@@ -177,7 +194,13 @@ void main(){ vec3 p=position;
   #ifdef SKIN
   { float hs=floor(aC.a*255./16.+.1); if(hs>9.5&&hs<11.5) w*=.55; }
   #endif
-  q.xy+=normalize(vn.xy+1e-5)*w*min(1.,length(vn.xy)*1.6); q.z-=w*1.2; gl_Position=projectionMatrix*q; if(aL.a>.998) gl_Position=vec4(2.,2.,1e5,1.); /* no ink at all, not a shell of no thickness */ vec3 a=aC.rgb*aC.rgb; c=a*.05+vec3(.004,.004,.010); z=d;
+  q.xy+=normalize(vn.xy+1e-5)*w*min(1.,length(vn.xy)*1.6);
+  #ifdef SKIN
+  { float hs=floor(aC.a*255./16.+.1); q.z-=hs>11.5&&hs<12.5?max(w*1.2,.012):w*1.2; } // strands lie closer together than the line is deep: without this it breaks through in rows of dots
+  #else
+  q.z-=w*1.2;
+  #endif
+  gl_Position=projectionMatrix*q; if(aL.a>.998) gl_Position=vec4(2.,2.,1e5,1.); /* no ink at all, not a shell of no thickness */ vec3 a=aC.rgb*aC.rgb; c=a*.05+vec3(.004,.004,.010); z=d;
   #ifdef SKIN
   { float hm=floor(aC.a*255./16.+.1); if(hm>11.5&&hm<12.5) c=uHk; if(hm>9.5&&hm<11.5) c=a*mix(vec3(.30,.13,.13),vec3(.10,.09,.13),step(.5,uGy)); }
   #endif
@@ -190,16 +213,18 @@ const HF=`varying vec3 c; varying float z; uniform vec3 uFogC; uniform float uFo
 varying vec3 vP; uniform float uDis; uniform sampler2D uN;
 #endif
 void main(){
-  #ifdef SKIN
-  if(uDis>0.){ float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; if(nn<uDis*1.15-.05) discard; }
+  #ifdef DISSOLVE
+  float nn=texture2D(uN,vP.xy*.6+vP.z*.4).r; if(uDis>0.&&nn<uDis*1.15-.05) discard;
   #endif
   float df=1.-exp(-max(0.,z-uFogS)*uFogK); gl_FragColor=vec4(mix(c,uFogC,clamp(df,0.,.9)*.7),1.); }`;
 const lightU=()=>T.UniformsUtils.clone(T.UniformsLib.lights);
 const old=G.skinMat;
 G.skinMat=(NB,wear)=>{const o=old(NB),own=o.own;Object.assign(own,wear?G.wear(wear):null,{uFace:{value:null},uFS:{value:G.noShade||(G.noShade=(()=>{const t=new T.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;return t})())},uGy:{value:wear==='lix'?.85:0},uSs:{value:new T.Vector3(...({shuo:[.84,.67,.72],long:[.84,.64,.67],shen:[.84,.64,.69],shang:[.84,.64,.69],qi:[.84,.62,.64],li:[.80,.58,.60],lix:[.70,.72,.80]}[wear]||[.84,.56,.56]))},uSk:{value:new T.Vector3(...(G.SKIN&&G.SKIN[wear]||[1.11,.95,1.13]))},uBu:{value:G.HEADS&&G.HEADS[wear]&&wear!=='lix'?G.HEADS[wear].bu??.42:0},uWr:{value:wear==='liq'?.11:-9},uMo:{value:wear==='gen'||wear==='nuo'?1:wear==='liq'?-1:0},uFR:{value:new T.Vector4(-9,-9,.001,.001)},uFC:{value:new T.Vector2(0,1)},uFM:{value:new T.Vector2(0,1)}});
-  o.m.dispose();return{...G.skinOf(own,NB),d:o.d,own}};
+  o.m.dispose();const skin=G.skinOf(own,NB),d=o.d;skin.m.addEventListener('dispose',()=>d.dispose());return{...skin,d,own}};
 // a second body in the same clothes: used for the pieces that fly off
-G.skinOf=(own,NB)=>({m:new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB},side:T.DoubleSide}),h:new T.ShaderMaterial({vertexShader:HV,fragmentShader:HF,uniforms:Object.assign({},U,own),defines:{SKIN:1,NB,INK:'2.7'},side:T.BackSide})});
+// Keep early depth rejection until a fighter starts dissolving.
+function dissolve(){if(this.uniforms.uDis.value>0&&!this.defines.DISSOLVE){this.defines.DISSOLVE=1;this.needsUpdate=true}}
+G.skinOf=(own,NB)=>{const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB},side:T.DoubleSide}),h=new T.ShaderMaterial({vertexShader:HV,fragmentShader:HF,uniforms:Object.assign({},U,own),defines:{SKIN:1,NB,INK:'2.7'},side:T.BackSide});m.onBeforeRender=h.onBeforeRender=dissolve;return{m,h}};
 // what hangs before the face throws a soft shadow on it: hair and ornaments drawn flat from the front, a little lower than they are. Only hair and what sits on the head bone: a spear held upright in the resting pose must not leave its mark
 G.faceShade=(g,F)=>{const n=160,m=new Float32Array(n*n),[X,Y,W,H]=F,r=H/.236,p=g.attributes.position.array,c=g.attributes.aC,B=g.attributes.aB.array,ix=g.index.array,end=g.userData&&g.userData.full||ix.length,M=i=>Math.floor((c.normalized?c.getW(i)*255:c.array[i*4+3])/16+.1),px=i=>(p[i*3]+.0035*r-X)/W*n,py=i=>(p[i*3+1]-.0175*r-Y)/H*n;
  for(let i=0;i<end;i+=3){const a=ix[i],b=ix[i+1],d=ix[i+2],k=M(a);if(k===6||k===10||k===11||k!==12&&B[a*4]!==2||p[a*3+2]<.035*r||p[a*3+1]<Y||p[a*3+1]>Y+H*1.3||Math.abs(p[a*3])>.13*r)continue;const x0=px(a),y0=py(a),x1=px(b),y1=py(b),x2=px(d),y2=py(d),A=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(Math.abs(A)<1e-6)continue;
@@ -209,7 +234,24 @@ G.faceShade=(g,F)=>{const n=160,m=new Float32Array(n*n),[X,Y,W,H]=F,r=H/.236,p=g
 G.rigCloth=()=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U),lights:true,side:T.DoubleSide});
 G.clothInk=()=>new T.ShaderMaterial({vertexShader:HV,fragmentShader:HF,uniforms:U,defines:{INK:'2.0'},side:T.BackSide});
 // average the normals of touching corners so the ink line never splits
-G.smoothN=g=>{const p=g.attributes.position.array,n=g.attributes.aN.array,b=g.attributes.aB.array,N=p.length/3,M=new Map(),o=new Float32Array(N*3);const key=i=>Math.round(p[i*3]*4000)+','+Math.round(p[i*3+1]*4000)+','+Math.round(p[i*3+2]*4000)+','+b[i*4]+','+b[i*4+3];for(let i=0;i<N;i++){const k=key(i);let a=M.get(k);if(!a)M.set(k,a=[0,0,0]);for(let q=0;q<3;q++)a[q]+=n[i*4+q]/127}for(let i=0;i<N;i++){const a=M.get(key(i)),l=hyp(...a);if(l>.05)for(let q=0;q<3;q++)o[i*3+q]=a[q]/l;else for(let q=0;q<3;q++)o[i*3+q]=n[i*4+q]/127}g.setAttribute('aS',new T.BufferAttribute(o,3))};
+G.smoothN=g=>{const A=g.attributes,p=A.position.array,n=A.aN.array,b=A.aB.array,N=p.length/3,o=new Float32Array(N*3);
+  // Probe by rounded position, then check all five fields on a collision.
+  const tab=new Uint32Array(2**Math.ceil(Math.log2(2*N||1))),mask=tab.length-1,to=new Uint32Array(N),sum=new Int32Array(N*3);let empty=false;
+  for(let i=0;i<N;i++){const j=i*3,k=i*4,x=Math.round(p[j]*4000),y=Math.round(p[j+1]*4000),z=Math.round(p[j+2]*4000);let h=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791))&mask,r;
+    while((r=tab[h]-1)>=0){if(Math.round(p[r*3]*4000)===x&&Math.round(p[r*3+1]*4000)===y&&Math.round(p[r*3+2]*4000)===z&&b[r*4]===b[k]&&b[r*4+3]===b[k+3])break;h=(h+1)&mask}
+    if(r<0){tab[h]=i+1;r=i}const a=to[i]=r*3;sum[a]+=n[k];sum[a+1]+=n[k+1];sum[a+2]+=n[k+2];if(!(n[k]|n[k+1]|n[k+2]))empty=true}
+  // Pinched tips can have zero normals. Rebuild only those from incident faces.
+  if(empty){
+    const ix=g.index.array;
+    for(let j=0;j<ix.length;j++){const i=ix[j],k=i*4;if(n[k]|n[k+1]|n[k+2])continue;
+      const a=i*3,r=j-j%3,t=3*ix[r+(j+1)%3],u=3*ix[r+(j+2)%3];
+      const x=p[t]-p[a],y=p[t+1]-p[a+1],z=p[t+2]-p[a+2],h=p[u]-p[a],v=p[u+1]-p[a+1],w=p[u+2]-p[a+2];
+      o[a]+=y*w-z*v;o[a+1]+=z*h-x*w;o[a+2]+=x*v-y*h}
+    for(let i=0;i<N;i++){const k=i*4;if(n[k]|n[k+1]|n[k+2])continue;
+      const j=i*3,x=o[j],y=o[j+1],z=o[j+2],l=Math.hypot(x,y,z);
+      if(l)for(let q=0;q<3;q++)n[k+q]=Math.round(o[j+q]*127/l);else n[k+1]=127}}
+  for(let i=0;i<N;i++){const a=to[i],x=sum[a],y=sum[a+1],z=sum[a+2],l=Math.sqrt(x*x+y*y+z*z);for(let q=0;q<3;q++)o[i*3+q]=l>.05*127?sum[a+q]/l:n[i*4+q]/127}
+  g.setAttribute('aS',new T.BufferAttribute(o,3))};
 // each frame: a studio light that belongs to the fighters, bent towards the sun of the place
 const kf=V3(),kr=V3(),ku=V3();
 G.toonLight=()=>{const c=G.cam,s=U.uSunC.value,k=U.uSky.value,mx=Math.max(s.x,s.y,s.z,.01),mk=Math.max(k.x,k.y,k.z,.01);c.matrixWorld.extractBasis(kr,ku,kf);U.uKey.value.copy(G.sunDir).multiplyScalar(.75).addScaledVector(kr,-.55).addScaledVector(ku,.55).addScaledVector(kf,.55).normalize();

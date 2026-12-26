@@ -14,7 +14,7 @@ const seg=(a,b,c,d,o)=>{const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=d.x-c.x,vy=d.y
 // the end of a cut keeps drifting a little: a held breath, not a freeze
 const SET2=E=>G.vary(E,{w:[E.w[0]*1.04,E.w[1]-.02,E.w[2]],c:[E.c[0]+.03,E.c[1]*1.04,E.c[2]],h:[E.h[0],E.h[1]-.02,E.h[2]+.02]});
 class Man{
-  constructor(id,def){const b=G.buildBody(id);this.id=id;this.def=def;this.C=b.C;this.wi=b.wi;this.mesh=b.mesh;this.s=b.C.scale;const r=this.rig=new G.Rig(b.mesh,b.C.dim,this.s);r.wi=b.wi;r.small=id==='liq';r.armR=G.ARMR[id];if(def&&!def.giant)r.up=.05;/* the camera stands a hand above her eyes: any more and one looks up under her chin */r.grip2=b.wi.g2;r.noGrip=!!b.C.noGrip;r.fist=G.FIST[id]||0;for(const c of b.ch)new G.Chain(r,c);this.own=b.mesh.userData;this.own.uRim.value.set(.2,.24,.28);if(b.face){this.own.uFace.value=G.faceTex(b.face.p);this.own.uFR.value.set(...b.face.rect);this.own.uFS.value=b.mesh.geometry.userData.shade||(b.mesh.geometry.userData.shade=G.faceShade(b.mesh.geometry,b.face.rect));this.ex=0;this.bl=1+Math.random()*3}
+  constructor(id,def){const b=G.buildBody(id);this.id=id;this.def=def;this.C=b.C;this.wi=b.wi;this.mesh=b.mesh;this.s=b.C.scale;const r=this.rig=new G.Rig(b.mesh,b.C.dim,this.s);r.wi=b.wi;r.small=id==='liq';r.armR=G.ARMR[id];if(def&&!def.giant)r.up=.05;/* the camera stands a hand above her eyes: any more and one looks up under her chin */r.grip2=b.wi.g2;r.noGrip=!!b.C.noGrip;r.fist=G.FIST[id]||0;for(const c of b.ch)new G.Chain(r,c);this.own=b.mesh.userData;this.own.uRim.value.set(.2,.24,.28);if(b.face){this.own.uFace.value=G.actorFace(b.face.p);this.own.uFR.value.set(...b.face.rect);this.own.uFS.value=b.mesh.geometry.userData.shade||(b.mesh.geometry.userData.shade=G.faceShade(b.mesh.geometry,b.face.rect));this.ex=0;this.bl=1+Math.random()*3}
     if(b.wh){r.bind[16]=b.wh;const cy=r.d.hip+r.d.wst,o=[0,b.wh[1]-cy,b.wh[2]];this.spin=0;this.sv=.6;r.extra=(r,dt)=>{this.spin+=this.sv*dt;this.sv=damp(this.sv,.5,1.6,dt);r.pos[16].set(...o).applyQuaternion(r.q[1]).add(r.pos[1]);r.q[16].copy(r.q[1]).multiply(mq.setFromAxisAngle(ax,this.spin))}}
     this.an=new G.Anim(r);this.base=def?def.idle:PO.li;Object.assign(r.cur,{h:[...this.base.h],w:[...this.base.w],d:[...this.base.d],c:[...this.base.c]});if(this.base.ld){r.cur.lh=[...this.base.lh];r.cur.ld=[...this.base.ld]}
     G.scene.add(b.mesh);b.mesh.userData.fig=1;this.capes=[];for(const c of b.C.capes||[]){const q=new G.Cape(r,c);this.capes.push(q);G.scene.add(q.mesh);q.mesh.userData.fig=1}
@@ -45,7 +45,10 @@ class Man{
     if(this.def&&!this.def.giant||this.def){const S=this.state,on=S==='str'&&!this.done&&this.sw>0;const u=on?clamp(this.ht/this.sw*1.5-.5):0;const tg=S==='open'||S==='bind'||S==='dead'?0:1+u*(this.glowK||1);this.own.uKeen.value=damp(this.own.uKeen.value,tg,on?40:14,Math.max(dt,.001))}
     if(dt>0)for(const q of this.capes)q.step(Math.min(dt,.033));if(this.own.uFace.value){this.bl-=dt;if(this.bl<-.13)this.bl=1.6+Math.random()*3.4;const S=this.state,e=this.ex||(S==='hurt'||S==='broken'||S==='open'||S==='dead'?3:(S==='atk'||S==='bind'||S==='charge')&&this.id!=='gen'?2:this.bl<0?1:0);const e4=e===4?(this.bl<0?1:0):e===5?2:e,U=this.own;U.uFC.value.set(e4&1,e4>1?0:1);if(U.uFM)e===5?U.uFM.value.set(0,1):U.uFM.value.copy(U.uFC.value)}this.flash=damp(this.flash,0,12,dt);this.own.uFlash.value.w=this.flash}
   face(o,k,dt){this.yaw=dampAng(this.yaw,Math.atan2(o.x-this.x,o.z-this.z),k,dt)}
-  free(){for(const m of[this.mesh,this.trail.m,this.trail2&&this.trail2.m,...this.capes.map(c=>c.mesh)])if(m){G.scene.remove(m);m.geometry.dispose();if(m!==this.mesh||1){}}this.mesh.material.dispose();this.mesh.children[0]&&this.mesh.children[0].material.dispose()}
+  free(){if(this.freed)return;this.freed=true;
+    for(const m of[this.mesh,this.trail.m,this.trail2?.m,...this.capes.map(c=>c.mesh)])if(m){G.scene.remove(m);m.geometry.userData.shade?.dispose();m.geometry.dispose()}
+    // Cape materials are shared. Disposing the skin also releases its depth material.
+    this.trail.m.material.dispose();this.trail2?.m.material.dispose();this.mesh.material.dispose();this.mesh.children[0]?.material.dispose()}
 }
 G.Man=Man;
 const CHAIN=['L','R','U','T'];
@@ -70,7 +73,7 @@ class Duel{
   // ---------------- input
   press(k){const p=this.p;if(this.show){this.show.tap();return}if(this.over||this.mode!=='fight')return;if(this.bind){return}
     if(k==='g'){const n=this.time;p.gW=n-p.gAt<.34&&!p.gHit?Math.max(.075,p.gW*.55):.2;p.gHit=false;p.gAt=n;p.gHold=true;if(this.can('g')){p.gd=true;if(p.state==='atk'||p.state==='charge'){p.state='idle';p.an.stop();p.cut=false}p.k=34}if(this.pend&&p.state!=='ev')this.land(this.pend.h,true)}
-    else if(k==='a'){p.held=true;p.hT=0;if(this.f.state==='open'){this.startBind();return}p.buf=.24}
+    else if(k==='a'){p.held=true;p.hT=0;if(this.f.state==='open'){if(!(this.st&&this.st.hold))this.startBind();return}p.buf=.24}
     else if(k==='h'){if(p.drinks>0&&p.hp<p.hpM&&this.can('h')){p.drinks--;p.state='drink';p.t=0;p.gd=false;p.cut=false;p.an.play([[.22,PO.drink,'o'],[.75,PO.drink],[.95,PO.li]]);G.sfx.drink();if(this.f.state==='idle'&&Math.random()<.7)this.f.think=Math.min(this.f.think,.12)}}}
   release(k){const p=this.p;if(k==='g'){p.gHold=false;p.gUp=this.time}else if(k==='a'){p.held=false;if(p.state==='charge')this.heavy()}}
   cancelTap(k){const p=this.p;if(k==='a'){p.held=false;p.buf=0;if(p.state==='atk'&&!p.hitDone){p.state='idle';p.an.stop();p.cut=false}if(p.state==='charge'){p.state='idle';p.an.stop()}}else{p.gHold=false;p.gd=false;p.gW=.2;p.gAt=-9}}

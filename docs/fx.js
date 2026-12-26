@@ -4,6 +4,8 @@
 const T=THREE,U=G.U;
 G.initFx=function(){
   const sc=G.scene;
+  // The front of each buffer holds live entries in pool order.
+  const send=(a,n)=>{a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true};
   // ---- sparks: hot streaks stretched along their own motion, bouncing on the ground
   const NS=520,sg=new T.InstancedBufferGeometry();sg.setAttribute('position',new T.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));sg.setIndex([0,1,2,0,2,3]);
   const sp=new Float32Array(NS*3),sv=new Float32Array(NS*3),sc4=new Float32Array(NS*4);const ia=(n,a,k)=>{const b=new T.InstancedBufferAttribute(a,k);b.setUsage(T.DynamicDrawUsage);sg.setAttribute(n,b);return b};const ap=ia('ip',sp,3),av=ia('iv',sv,3),ac=ia('ic',sc4,4);
@@ -49,8 +51,8 @@ G.initFx=function(){
   const DB=Array.from({length:ND},()=>({t:0,q:new T.Quaternion(),a:V3(0,1,0)}));let di=0;const dq=new T.Quaternion();
   // debris(where, which way, [colours], how many, size)
   G.fxDebris=(p,dir=[0,0,0],cols=[0x88909c],n=10,size=1)=>{const D=Array.isArray(dir)?dir:[dir.x,dir.y,dir.z];cols=[].concat(cols);for(let i=0;i<n;i++){const d=DB[di=(di+1)%ND],k=1.6+Math.random()*3.4;d.t=5+Math.random()*2;d.x=p.x+(Math.random()-.5)*.16*size;d.y=p.y+(Math.random()-.5)*.16*size;d.z=p.z+(Math.random()-.5)*.16*size;d.vx=(D[0]+(Math.random()-.5)*.9)*k;d.vy=(D[1]+.45+Math.random()*.7)*k;d.vz=(D[2]+(Math.random()-.5)*.9)*k;d.w=(Math.random()-.5)*26;d.a.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();d.q.set(Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const b=(i<n*.3?.075:.036)*size*(.7+Math.random()*.7);d.s=[b,b*(.2+Math.random()*.35),b*(.6+Math.random()*.6)];d.c=hex(cols[i%cols.length]);d.r=b*.4}};
-  const debTick=dt=>{let any=false;for(let i=0;i<ND;i++){const d=DB[i];if(d.t<=0){dP.array[i*4+3]=0;continue}any=true;d.t-=dt;if(!d.rest){d.vy-=12*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.q.premultiply(dq.setFromAxisAngle(d.a,d.w*dt));if(d.y<d.r&&d.vy<0){d.y=d.r;d.vy*=-.38;d.vx*=.55;d.vz*=.55;d.w*=.5;if(G.mirror.on&&Math.abs(d.vy)>.5)G.mirror.ripple(d.x,d.z,.35);if(Math.abs(d.vy)<.4){d.vy=0;d.w=0;d.vx*=.4;d.vz*=.4}}}
-    dP.array.set([d.x,d.y,d.z,clamp(d.t*2.5)],i*4);dQ.array.set([d.q.x,d.q.y,d.q.z,d.q.w],i*4);dS.array.set(d.s,i*3);dC.array.set(d.c,i*3)}dm.visible=any;if(any){dm.material.uniforms.L.value.copy(G.sunDir);for(const a of[dP,dQ,dS,dC])a.needsUpdate=true}};
+  const debTick=dt=>{let used=0;for(let j=0;j<ND;j++){const d=DB[j];if(d.t<=0)continue;const i=used++;d.t-=dt;if(!d.rest){d.vy-=12*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.q.premultiply(dq.setFromAxisAngle(d.a,d.w*dt));if(d.y<d.r&&d.vy<0){d.y=d.r;d.vy*=-.38;d.vx*=.55;d.vz*=.55;d.w*=.5;if(G.mirror.on&&Math.abs(d.vy)>.5)G.mirror.ripple(d.x,d.z,.35);if(Math.abs(d.vy)<.4){d.vy=0;d.w=0;d.vx*=.4;d.vz*=.4}}}
+    dP.array.set([d.x,d.y,d.z,clamp(d.t*2.5)],i*4);dQ.array.set([d.q.x,d.q.y,d.q.z,d.q.w],i*4);dS.array.set(d.s,i*3);dC.array.set(d.c,i*3)}dg.instanceCount=used;dm.visible=used>0;if(used){dm.material.uniforms.L.value.copy(G.sunDir);send(dP,used);send(dQ,used);send(dS,used);send(dC,used)}};
   // ---- the whole picture: one inked frame, a cut that parts the image, lines that rush inward
   let ik=0,ikL=1,ct2=0,ctL=1,rl=0;G.inkFrame=(t=.08,inv=0)=>{ik=ikL=t;const u=G.fin.uniforms;if(u.imp)u.impI.value=inv};
   G.cutScreen=(p,ang,t=.3)=>{const u=G.fin.uniforms;if(!u.cut)return;ct2=ctL=t;const v=V3(p.x,p.y,p.z).project(G.cam);u.cutP.value.set(v.x*.5+.5,v.y*.5+.5,ang);const c=G.cam.position,q=V3(p.x,p.y,p.z).sub(c),n=q.length();/* whoever stands well in front of the cut hides it */u.cutZ.value=V3().copy(c).addScaledVector(q,Math.max(.3,n-.55)/n).project(G.cam).z*.5+.5};G.rush=0;G.rushLines=k=>{rl=Math.max(rl,k)};
@@ -72,18 +74,18 @@ G.initFx=function(){
      vec4 v=viewMatrix*vec4(p,1.);vec3 d=mat3(viewMatrix)*normalize(uV+vec3(1e-4));vec2 u=uK>.5?normalize(d.xy+1e-5):vec2(0.,1.);vec2 s=uS*(.6+.8*sd.w);if(uK<.5){float r=sd.y*6.+uT*(sd.x-.5)*3.;u=vec2(sin(r),cos(r));}v.xy+=u*position.y*s.y+vec2(u.y,-u.x)*position.x*s.x;a=smoothstep(.6,2.2,-v.z)*smoothstep(uB.x*.5,uB.x*.3,length(p-C))*step(.02,p.y);tw=.55+.45*sin(uT*(2.+sd.x*5.)+sd.z*50.);gl_Position=projectionMatrix*v;}`,
     fragmentShader:'varying vec2 q;varying float a,tw;uniform vec3 uC;uniform float uSoft;void main(){float r=length(q);float k=smoothstep(1.,.2,r)*a;if(k<.01)discard;gl_FragColor=vec4(uC*k*mix(1.,tw,uSoft),k*(1.-uSoft)*.55);}'}));wm.frustumCulled=false;wm.renderOrder=7;wm.visible=false;sc.add(wm);
   G.weather=o=>{wm.visible=!!o;if(!o)return;wg.instanceCount=Math.min(NW,o.n||400);wu.uC.value.set(...o.c);wu.uV.value.set(...o.v);wu.uS.value.set(...o.s);wu.uB.value.set(...(o.b||[16,9,16]));wu.uSw.value=o.sw??.5;wu.uK.value=o.streak?1:0;wu.uSoft.value=o.glow?1:0};
-  G.noMirror=[wm,pts];
+  sm.visible=pts.visible=dm.visible=false;G.noMirror=[wm,pts];
   G.fxTick=function(dt){burstTick(Math.max(dt,Math.min(.033,(G.rdt||0)*.6)));debTick(dt);scrTick(Math.min(.05,G.rdt||0));ghTick(Math.min(.034,G.rdt||0));
-    for(let i=0;i<NS;i++){const p=S[i];if(p.t>0){p.t-=dt;const k=Math.exp(-1.9*dt);p.vx*=k;p.vy=p.vy*k-11*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02&&p.vy<0){p.y=.02;p.vy*=-.42;p.vx*=.6;p.vz*=.6;if(G.mirror.on)p.t=Math.min(p.t,.03)}const u=clamp(p.t/p.l),h=u*u;sp[i*3]=p.x;sp[i*3+1]=p.y;sp[i*3+2]=p.z;const q=.03+(p.w>.0125?.016:0);sv[i*3]=p.vx*q;sv[i*3+1]=p.vy*q;sv[i*3+2]=p.vz*q;sc4[i*4]=p.c[0]*(.25+.75*u);sc4[i*4+1]=p.c[1]*h;sc4[i*4+2]=p.c[2]*h*h;sc4[i*4+3]=p.w}else sc4[i*4+3]=0}
-    ap.needsUpdate=av.needsUpdate=ac.needsUpdate=true;
-    for(let i=0;i<N;i++){const p=P[i];if(p.t>0){p.t-=dt;const k=Math.exp(-p.dr*dt);p.vx*=k;p.vy=p.vy*k-p.g*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const u=clamp(p.t/p.l),a=p.k===1?Math.sin(Math.pow(u,.6)*PI)*p.a:u*u*p.a;pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;col[i*4]=p.c[0]*a;col[i*4+1]=p.c[1]*a;col[i*4+2]=p.c[2]*a;col[i*4+3]=a;sz[i*2]=p.s*(1+p.gs*(1-u));sz[i*2+1]=p.k}else sz[i*2]=0}
-    pa.needsUpdate=ca.needsUpdate=sa.needsUpdate=true;pm.uniforms.H.value=G.H*.5;
+    let used=0;const drag=Math.exp(-1.9*dt);for(let j=0;j<NS;j++){const p=S[j];if(p.t>0){const i=used++;p.t-=dt;const k=drag;p.vx*=k;p.vy=p.vy*k-11*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02&&p.vy<0){p.y=.02;p.vy*=-.42;p.vx*=.6;p.vz*=.6;if(G.mirror.on)p.t=Math.min(p.t,.03)}const u=clamp(p.t/p.l),h=u*u;sp[i*3]=p.x;sp[i*3+1]=p.y;sp[i*3+2]=p.z;const q=.03+(p.w>.0125?.016:0);sv[i*3]=p.vx*q;sv[i*3+1]=p.vy*q;sv[i*3+2]=p.vz*q;sc4[i*4]=p.c[0]*(.25+.75*u);sc4[i*4+1]=p.c[1]*h;sc4[i*4+2]=p.c[2]*h*h;sc4[i*4+3]=p.w}}
+    sg.instanceCount=used;sm.visible=used>0;if(used){send(ap,used);send(av,used);send(ac,used)}
+    used=0;for(let j=0;j<N;j++){const p=P[j];if(p.t>0){const i=used++;p.t-=dt;const k=Math.exp(-p.dr*dt);p.vx*=k;p.vy=p.vy*k-p.g*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const u=clamp(p.t/p.l),a=p.k===1?Math.sin(Math.pow(u,.6)*PI)*p.a:u*u*p.a;pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;col[i*4]=p.c[0]*a;col[i*4+1]=p.c[1]*a;col[i*4+2]=p.c[2]*a;col[i*4+3]=a;sz[i*2]=p.s*(1+p.gs*(1-u));sz[i*2+1]=p.k}}
+    pts.visible=used>0;if(used){g.setDrawRange(0,used);send(pa,used);send(ca,used);send(sa,used)}pm.uniforms.H.value=G.H*.5;
     for(const r of R)if(r.on){r.t+=dt;const u=r.t/r.l;if(u>=1){r.on=0;r.m.visible=false;continue}const q=1-(1-u)*(1-u);r.u.r.value=lerp(r.r0,r.r1,q)/(r.r1*1.1);r.u.w.value=r.w/(r.r1*1.1);r.u.k.value=(1-u)*1.4}
     const LP=U.uLP.value,LC=U.uLC.value;let n=0;for(let q=L.length-1;q>=0&&n<3;q--){const l=L[q],w=l.k*clamp(l.t/l.l);LP[n].set(l.x,l.y,l.z,l.r);LC[n].set(l.c[0]*w,l.c[1]*w,l.c[2]*w);n++}
     for(const l of fix){if(n>=LP.length)break;const w=1+.14*Math.sin(U.uT.value*9+l.x)*Math.sin(U.uT.value*5.3+l.z);LP[n].set(l.x,l.y,l.z,l.r);LC[n].set(l.c[0]*w,l.c[1]*w,l.c[2]*w);n++}
-    for(;n<LP.length;n++){LP[n].set(0,-999,0,1);LC[n].set(0,0,0)}
+    U.uLights.value=n;for(;n<LP.length;n++){LP[n].set(0,-999,0,1);LC[n].set(0,0,0)}
     for(let q=L.length-1;q>=0;q--){L[q].t-=dt;if(L[q].t<=0)L.splice(q,1)}
   };
-  G.clearFx=()=>{for(const d of DB)d.t=0;ik=ct2=rl=0;for(const p of P)p.t=0;for(const p of S)p.t=0;for(const r of R){r.on=0;r.m.visible=false}L.length=0;for(const b of BS)b.m.visible=false};
+  G.clearFx=()=>{sm.visible=pts.visible=dm.visible=false;for(const d of DB)d.t=0;ik=ct2=rl=0;for(const p of P)p.t=0;for(const p of S)p.t=0;for(const r of R){r.on=0;r.m.visible=false}L.length=0;for(const b of BS)b.m.visible=false};
 };
 }

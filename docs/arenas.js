@@ -217,9 +217,10 @@ Object.assign(G.ARENAS,{
 });
 // ---- one arena lives at a time
 let cur=null,group=null;
-G.loadArena=async function(id,prog){if(cur===id)return;const A=G.ARENAS[id];if(group){G.scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
-  G.clearVox();const K=new G.Kit();K.sub=1.6;A.build(K,RNG(id.length*977+id.charCodeAt(0)));if(prog)await prog(.3);
-  const b=K.bake();let q=0,t=performance.now();while(q<1){q=b.step();if(prog&&performance.now()-t>50){await prog(.3+q*.65);t=performance.now()}}
+G.loadArena=async function(id,prog,current=()=>true){if(cur===id)return;const A=G.ARENAS[id];
+  G.clearVox();const K=new G.Kit();K.sub=1.6;A.build(K,RNG(id.length*977+id.charCodeAt(0)));if(prog)await prog(.3);if(!current())return;
+  const b=K.bake();let q=0,t=performance.now();while(q<1){q=b.step();if(prog&&performance.now()-t>9){await prog(.3+q*.65);if(!current())return;t=performance.now()}}
+  if(group){G.scene.remove(group);group.traverse(o=>o.geometry?.dispose());G.wMat.dispose();G.cMat.dispose()}
   group=new T.Group();for(const m of K.meshes())group.add(m);G.scene.add(group);cur=id;G.arenaId=id;G.arena=A;
   const v=(u,a)=>U[u].value.set(...a);v('uSunC',A.sc);v('uSky',A.sky);v('uGnd',A.gnd);v('uFogC',A.fog);v('uFogD',A.fogD);v('uSkyT',A.top);v('uClC',A.cl);U.uFogK.value=A.fk;U.uFogS.value=A.fs;U.uFogY.value=-60;U.uCloud.value=A.cloud;U.uDisc.value=A.disc;U.uStar.value=A.star;U.uWind.value=A.wind;U.uCut.value=0;G.sunDir.set(...A.sun).normalize();U.uSunD.value.set(...(A.sd||A.sun)).normalize();
   G.fin.uniforms.tintS.value.set(...A.tint[0]);G.fin.uniforms.tintH.value.set(...A.tint[1]);G.mirror.set(A.water);G.weather(A.wx);G.dustC=A.dust;G.fixL.length=0;for(const l of A.lights||[])G.fixL.push({x:l[0],y:l[1],z:l[2],r:l[3],c:l[4]})};

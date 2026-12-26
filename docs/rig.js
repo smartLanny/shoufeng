@@ -2,7 +2,7 @@
 'use strict';
 {
 const T=THREE,Q=()=>new T.Quaternion(),E=new T.Euler();
-const B=G.B={hip:0,ch:1,hd:2,uL:3,fL:4,hL:5,uR:6,fR:7,hR:8,tL:9,sL:10,oL:11,tR:12,sR:13,oR:14,w:15,x1:16,x2:17};const NB=G.NB=38;
+const B=G.B={hip:0,ch:1,hd:2,uL:3,fL:4,hL:5,uR:6,fR:7,hR:8,tL:9,sL:10,oL:11,tR:12,sR:13,oR:14,w:15,x1:16,x2:17};const NB=G.NB=44;
 const DIM={hip:.93,wst:.18,sh:.52,shw:.2,nk:.53,ul:.3,fl:.28,tl:.45,sl:.42,hw:.095,ank:.06};
 // ---- builder: Kit in single-buffer mode with bone tags
 class Skin{constructor(dim,wear){this.wear=wear;this.d=Object.assign({},DIM,dim);this.k=new G.Kit();this.k.single=new G.Buf(1);this.k.vox=false;this.k.sub=9;this.b=[];this.bp=[];this.pn=0;this.parts={}}
@@ -15,13 +15,122 @@ class Skin{constructor(dim,wear){this.wear=wear;this.d=Object.assign({},DIM,dim)
   // geometry hanging from a chain of loose bones; modelled straight down from its root
   hang(c,fn){return this.p((x,y)=>{/* above its root the hair lies on the skull and goes with it */const[bu,bd]=c.blend||[.115,.055];if(c.root&&y>c.at[1]-bd)return[c.b,c.base,smooth(c.at[1]+bu,c.at[1]-bd,y)];const t=clamp((c.at[1]-y)/c.seg-.5,0,c.n-1),i=Math.min(c.n-2,Math.floor(t));return[c.base+i,c.base+i+1,t-i]},fn)}
   chain(o){this.ch=this.ch||[];const base=18+this.ch.reduce((a,c)=>a+c.n,0),c={...o,base,seg:o.len/o.n};this.ch.push(c);return c}
-  mesh(){const g=this.k.single.geo();const n=this.bp.length,ab=new Float32Array(n*4);for(let i=0;i<n;i++){ab[i*4]=this.b[i*3];ab[i*4+1]=this.b[i*3+1];ab[i*4+2]=this.b[i*3+2];ab[i*4+3]=this.bp[i]}g.setAttribute('aB',new T.BufferAttribute(ab,4));G.smoothN(g);coarse(g);const m=G.skinMat(NB,this.wear);const me=new T.Mesh(g,m.m);const h=new T.Mesh(g,m.h);h.frustumCulled=false;h.castShadow=false;me.add(h);me.customDepthMaterial=m.d;/* shadow and mirror take the coarse triangles */const U0=g.userData,far=()=>g.setDrawRange(U0.full,U0.lod),near=()=>g.setDrawRange(0,U0.full),pick=()=>{G.inMirror?far():near()};me.onBeforeShadow=far;me.onAfterShadow=near;me.onBeforeRender=pick;h.onBeforeRender=()=>g.setDrawRange(0,G.inMirror?0:U0.full);me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
+  mesh(){const g=this.k.single.geo();const n=this.bp.length,ab=new Float32Array(n*4);for(let i=0;i<n;i++){ab[i*4]=this.b[i*3];ab[i*4+1]=this.b[i*3+1];ab[i*4+2]=this.b[i*3+2];ab[i*4+3]=this.bp[i]}g.setAttribute('aB',new T.BufferAttribute(ab,4));G.smoothN(g);coarse(g,this.face);const m=G.skinMat(NB,this.wear);const me=new T.Mesh(g,m.m);const h=new T.Mesh(g,m.h);h.frustumCulled=false;h.castShadow=false;me.add(h);me.customDepthMaterial=m.d;
+    const hip=this.d.hip,u=g.userData,exposed=v=>Math.fround(v)>=1.5,open=()=>m.own.uBk.value.some(exposed);
+    const far=()=>g.setDrawRange(u.full,open()?u.lod:u.outer),near=()=>g.setDrawRange(0,u.full);
+    let level=0,ink=0,broken=false;
+    const pick=k=>{const q=u.levels[k-1];if(q)g.setDrawRange(broken?q.broken:q.start,broken?q.all:q.count);else near()};
+    me.onBeforeShadow=far;me.onAfterShadow=near;
+    me.onBeforeRender=()=>{if(G.inMirror)return far();if(!me.userData.fig)return near();
+      // Project one bind-pose unit at the pelvis, with a dead band at each boundary.
+      const b=m.own.uB.value,h=hip,e=G.cam.matrixWorldInverse.elements;
+      const z=-((b[0].w+b[0].y*h)*e[2]+(b[1].w+b[1].y*h)*e[6]+(b[2].w+b[2].y*h)*e[10]+e[14]);
+      const scale=Math.hypot(b[0].x,b[0].y,b[0].z),px=G.r.domElement.height*G.cam.projectionMatrix.elements[5]*.5*scale/Math.max(z,.01);
+      level=px>(level===0?615:670)?0:px<(level===2?310:275)?2:1;
+      ink=px>(ink===0?795:860)?0:px<(ink===2?485:425)?2:1;
+      broken=open();pick(level)};
+    h.onBeforeRender=()=>{if(G.inMirror)g.setDrawRange(0,0);else pick(ink)};
+    // Keep the empty ink draws out of the mirror's render list.
+    me.addEventListener('added',()=>G.noMirror&&G.noMirror.push(h));
+    me.addEventListener('removed',()=>{const i=G.noMirror?.indexOf(h);if(i>=0)G.noMirror.splice(i,1)});
+    me.castShadow=me.receiveShadow=true;me.frustumCulled=false;me.userData=m.own;return me}}
 G.Skin=Skin;
 // a second, coarse set of triangles over the same points, kept behind the first: points of one small cell, bone, tile and side fall together
-const coarse=(g,cell=.03)=>{const A=g.attributes,p=A.position.array,n=A.aN.array,b=A.aB.array,l=A.aL.array,L=l instanceof Uint16Array?257:1,N=p.length/3,M=new Map(),to=new Uint32Array(N),q=v=>clamp(Math.round(v/cell)+256,0,511);
- for(let i=0;i<N;i++){let k=q(p[i*3])*512+q(p[i*3+1]);k=k*512+q(p[i*3+2]);k=k*2+(n[i*4+2]>0?1:0);k=k*32+(Math.round(l[i*4+2]/L)&31);k=k*2+(l[i*4]/L>127?1:0);k=k*64+(b[i*4]&63);k=k*3+Math.round(clamp(b[i*4+2])*2);k=k*64+(b[i*4+3]+32&63);const r=M.get(k);if(r===undefined){M.set(k,i);to[i]=i}else to[i]=r}
- const ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3){const a=to[ix[i]],c=to[ix[i+1]],d=to[ix[i+2]];if(a!==c&&c!==d&&a!==d)out.push(a,c,d)}
- const all=new ix.constructor(ix.length+out.length);all.set(ix);all.set(out,ix.length);g.setIndex(new T.BufferAttribute(all,1));g.userData.full=ix.length;g.userData.lod=out.length;g.setDrawRange(0,ix.length)};
+const gripBone=bone=>bone===B.hL||bone===B.hR||bone===B.w||bone===B.x2;
+const coarse=(g,face,cell=.03)=>{const A=g.attributes,p=A.position.array,n=A.aN.array,b=A.aB.array,l=A.aL.array,L=l instanceof Uint16Array?257:1,N=p.length/3,keys=new Float64Array(N),tab=new Uint32Array(2**Math.ceil(Math.log2(2*N||1))),mask=tab.length-1,to=new Uint32Array(N),q=v=>clamp(Math.round(v)+256,0,511);
+ // Use half cells at the front of the head so bangs stay clear of the face.
+ const step=i=>face&&b[i*4]===B.hd&&p[i*3+2]>=cell*1.5?cell*.5:cell;
+ for(let i=0;i<N;i++){if(face&&gripBone(b[i*4])){to[i]=i;continue}
+  const s=step(i);let k=q(p[i*3]/s)*512+q(p[i*3+1]/s);k=k*512+q(p[i*3+2]/s);k=k*2+(n[i*4+2]>0?1:0);k=k*32+(Math.round(l[i*4+2]/L)&31);k=k*2+(l[i*4]>127.5*L?1:0);k=k*64+(b[i*4]&63);k=k*3+Math.round(clamp(b[i*4+2])*2);k=k*64+(b[i*4+3]+32&63);k=k*16+(A.aC.array[i*4+3]>>4);
+  let h=(Math.imul(k,0x9e3779b1)^Math.imul(Math.floor(k/65536),0x85ebca6b)^k/4294967296)&mask;
+  // Keep the other bone and the V seam separate without exceeding 53 bits.
+  while(tab[h]){const j=tab[h]-1;if(keys[j]===k&&b[j*4+1]===b[i*4+1]&&(l[j*4+1]>127.5*L)===(l[i*4+1]>127.5*L))break;h=(h+1)&mask}
+  if(!tab[h]){tab[h]=i+1;keys[i]=k}to[i]=tab[h]-1}
+ // Reuse the hash keys to pick the vertex nearest each cell center.
+ const best=new Uint32Array(keys.buffer,0,N),cost=new Float32Array(keys.buffer,N*4,N);
+ for(let i=0;i<N;i++){const r=to[i],j=i*3,s=step(i),x=p[j]/s,y=p[j+1]/s,z=p[j+2]/s;
+  const d=(x-Math.round(x))**2+(y-Math.round(y))**2+(z-Math.round(z))**2;
+  if(i===r||d<cost[r]){cost[r]=d;best[r]=i}}
+ for(let i=0;i<N;i++)to[i]=best[to[i]];
+ // Write hidden core triangles from the other end, then restore their order.
+ const ix=g.index.array,out=new ix.constructor(ix.length);let count=0,end=ix.length;
+ for(let i=0;i<ix.length;i+=3){const a=to[ix[i]],c=to[ix[i+1]],d=to[ix[i+2]];if(a===c||c===d||a===d)continue;
+   if(b[a*4+3]<-.5&&b[c*4+3]<-.5&&b[d*4+3]<-.5){out[--end]=d;out[--end]=c;out[--end]=a}
+   else{out[count++]=a;out[count++]=c;out[count++]=d}}
+ const u=g.userData;u.full=ix.length;u.outer=count;u.lod=count+ix.length-end;
+ const all=detail(g,ix,out.subarray(0,count),out.subarray(end),face);g.setIndex(new T.BufferAttribute(all,1));g.setDrawRange(0,ix.length)};
+// Collapse only interior edges of regular quad strips. Leave borders and irregular fans alone.
+function detail(g,ix,far,inner,face){const start=ix.length+far.length+inner.length;
+  const A=g.attributes,p=A.position.array,n=A.aN.array,s=A.aS.array,b=A.aB.array,c=A.aC.array,l=A.aL.array,N=p.length/3,uv=l.BYTES_PER_ELEMENT===2?1:0;
+  const step=new Int32Array(N),corners=new Uint8Array(N),wrap=new Uint8Array(N),bend=new Float32Array(N),dx=new Float32Array(N),dy=new Float32Array(N);
+  // A shared transform keeps the patch intact even when a joint folds back.
+  // A clipped ink vertex changes the projection of the entire triangle.
+  const edge=uv?32767:127,off=.998*(uv?65535:255);
+  const same=(i,j)=>b[i]===b[j]&&b[i+1]===b[j+1]&&b[i+2]===b[j+2]&&b[i+3]===b[j+3]&&l[i+2]===l[j+2]&&(l[i+3]>off)===(l[j+3]>off)&&c[i+3]===c[j+3]&&Math.abs(l[i]-l[j])<=edge&&Math.abs(l[i+1]-l[j+1])<=edge;
+  const corner=(i,d,k)=>{if(step[i]&&step[i]!==d||corners[i]&k)corners[i]=16;else{step[i]=d;corners[i]|=k}};
+  for(let j=0;j<ix.length;){const sw=ix[j]===ix[j+3]?0:1,a=ix[j+sw],f=ix[j+1-sw],h=ix[j+2],rev=f===ix[j+5],r=rev?h:f,t=rev?ix[j+4-sw]:ix[j+5],w=rev?f:h,d=t-a;
+    if(a===ix[j+3+sw]&&(rev||h===ix[j+4-sw])&&d>1&&w===r+d&&(r===a+1||r===a+1-d)){
+      if(r<a)wrap[a]=wrap[r]=wrap[t]=wrap[w]=1;
+      if(!same(a*4,r*4)||!same(a*4,t*4)||!same(r*4,w*4)||!same(t*4,w*4))corners[a]=corners[r]=corners[t]=corners[w]=16;
+      // A skew quad can move the drawing even on a straight edge.
+      let err=0;for(let k=0;k<3;k++){const v=p[3*a+k]+p[3*w+k]-p[3*r+k]-p[3*t+k];err+=v*v}
+      if(err>bend[a])bend[a]=err;if(err>bend[r])bend[r]=err;if(err>bend[t])bend[t]=err;if(err>bend[w])bend[w]=err;
+      corner(a,d,1);corner(r,d,2);corner(t,d,4);corner(w,d,8);j+=6
+    }else{corners[a]=corners[f]=corners[h]=16;j+=3}}
+  const mid=(i,d)=>{
+    const j=i*4,k=d*4,u=j-k,v=j+k,a=i*3,t=d*3;
+    if(Math.abs(l[u]+l[v]-2*l[j])>4*uv||Math.abs(l[u+1]+l[v+1]-2*l[j+1])>4*uv||Math.abs(l[u+3]+l[v+3]-2*l[j+3])>128*uv)return 1;
+    let e=0,ns=0,hs=0,span=0;
+    for(let q=0;q<3;q++){
+      if(Math.abs(c[u+q]+c[v+q]-2*c[j+q])>6)return 1;
+      const x=p[a+q-t]+p[a+q+t]-2*p[a+q],y=n[u+q]+n[v+q]-2*n[j+q],z=s[a+q-t]+s[a+q+t]-2*s[a+q];e+=x*x;ns+=y*y;hs+=z*z;const r=p[a+q-t]-p[a+q+t];span+=r*r}
+    if(Math.abs(n[u+3]+n[v+3]-2*n[j+3])>6||ns>900||hs>.09)return 1;
+    return Math.max(1e-15,e*.25,ns*2e-9,hs*2e-5,bend[i]*.04,span*.000055)*(c[j+3]>>4===6?2:1)};
+  // side() bends the head after reduction, including hair and ornaments.
+  for(let i=0;i<N;i++)if(corners[i]===15){
+    const k=i*4,m=c[k+3]>>4,d=step[i];if(m===10||m===11||m===14||face&&b[k]===B.hd||gripBone(b[k])||b[k+2]>0&&gripBone(b[k+1]))continue;
+    if(!wrap[i])dx[i]=mid(i,1);
+    dy[i]=mid(i,d)}
+  // Check the surviving triangles against both their original winding and UV orientation.
+  const head=new Uint32Array(N),next=new Uint32Array(ix.length);
+  for(let j=0;j<ix.length;j++){const i=ix[j];if(dx[i]||dy[i]){next[j]=head[i];head[i]=j+1}}
+  const uvArea=(a,b,c)=>(l[b*4]-l[a*4])*(l[c*4+1]-l[a*4+1])-(l[b*4+1]-l[a*4+1])*(l[c*4]-l[a*4]);
+  const normal=(a,b,c,v)=>{a*=3;b*=3;c*=3;
+    const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2],r=p[c]-p[a],s=p[c+1]-p[a+1],t=p[c+2]-p[a+2];
+    v.set(y*t-z*s,z*r-x*t,x*s-y*r)};
+  const n0=V3(),n1=V3();
+  const safe=(i,to)=>{for(let h=head[i];h;h=next[h-1]){
+    const j=h-1-(h-1)%3,a=ix[j],b=ix[j+1],c=ix[j+2],r=to[a],s=to[b],t=to[c];
+    if(r===s||r===t||s===t)continue;
+    if(Math.sign(uvArea(a,b,c))!==Math.sign(uvArea(r,s,t)))return false;
+    normal(a,b,c,n0);normal(r,s,t,n1);const d=n0.dot(n1);
+    if(d<=0||d*d<.94*n0.lengthSq()*n1.lengthSq())return false}
+    return true};
+  const make=limit=>{const e=limit*limit,to=new Int32Array(N),locked=new Uint8Array(N);
+    for(let i=0;i<N;i++)to[i]=i;
+    for(let i=0;i<N;i++){
+      if(locked[i]||corners[i]!==15)continue;
+      const d=step[i],h=dx[i],v=dy[i],x=h>0&&h<=e&&to[i-1]===i-1,y=v>0&&v<=e&&to[i-d]===i-d;
+      if(!x&&!y)continue;
+      const k=x&&(!y||h<=v)?1:d;to[i]=i-k;
+      if(safe(i,to))locked[i+k]=1;else to[i]=i}
+    return to};
+  // Share identical faces. The cores sit on the two outer ends of the ranges.
+  const fine=make(.0006),rough=make(.001),sizes=new Uint32Array(5),groups=new Uint8Array(ix.length/3);
+  for(let i=0;i<ix.length;i+=3){const a=ix[i],v=ix[i+1],w=ix[i+2],core=b[a*4+3]<-.5&&b[v*4+3]<-.5&&b[w*4+3]<-.5;
+    const x=fine[a],y=fine[v],z=fine[w],r=rough[a],t=rough[v],u=rough[w],one=x!==y&&x!==z&&y!==z,two=r!==t&&r!==u&&t!==u;
+    let g=0;if(!core&&one&&x===r&&y===t&&z===u){g=4;sizes[2]+=3}
+    else{if(one){g=core?1:2;sizes[core?0:1]+=3}if(two){g|=core?16:8;sizes[core?4:3]+=3}}
+    groups[i/3]=g}
+  const at=[start];for(let i=0;i<5;i++)at.push(at[i]+sizes[i]);
+  const levels=[{start:at[1],count:at[3]-at[1],broken:at[0],all:at[3]-at[0]},{start:at[2],count:at[4]-at[2],broken:at[2],all:at[5]-at[2]}];
+  const all=new ix.constructor(at[5]);all.set(ix);all.set(far,ix.length);
+  for(let i=0,j=start;i<inner.length;i+=3){j-=3;all[j]=inner[i];all[j+1]=inner[i+1];all[j+2]=inner[i+2]}
+  for(let i=0;i<ix.length;i+=3){const g=groups[i/3];
+    if(g&7){const k=g&1?0:g&2?1:2;let j=at[k];all[j++]=fine[ix[i]];all[j++]=fine[ix[i+1]];all[j++]=fine[ix[i+2]];at[k]=j}
+    if(g&24){const k=g&8?3:4;let j=at[k];all[j++]=rough[ix[i]];all[j++]=rough[ix[i+1]];all[j++]=rough[ix[i+2]];at[k]=j}}
+  g.userData.levels=levels;return all
+}
 // ---- pose helpers
 const v=()=>V3();const tA=v(),tB=v(),tC=v(),tD=v(),X=v(),Y=v(),Z=v(),m4=new T.Matrix4();
 const basis=(q,dir,front)=>{Y.copy(dir).negate();Z.copy(front).addScaledVector(Y,-front.dot(Y));if(Z.lengthSq()<1e-6)Z.set(.01,.02,1);Z.normalize();X.crossVectors(Y,Z);m4.makeBasis(X,Y,Z);q.setFromRotationMatrix(m4)};
@@ -93,7 +202,12 @@ class Rig{
     if(dt>0)this.drop=damp(this.drop,Math.min(need,.45*ls),45,dt);this.rx=wx;this.rz=wz;
     // a blade that has left the hand keeps its own place in the world
     if(this.fly){const F=this.fly,X0=F.p.x-wx,Z0=F.p.z-wz;pos[15].set((X0*cY-Z0*sY)/s,(F.p.y-wy)/s,(X0*sY+Z0*cY)/s);q[15].copy(tQ.setFromAxisAngle(tumA.set(0,1,0),-yaw)).multiply(F.q)}
-    this.wx=wx;this.wy=wy;this.wz=wz;this.yaw=yaw;for(const c of this.ch)c.step(dt);this.upload()}
+    this.wx=wx;this.wy=wy;this.wz=wz;this.yaw=yaw;for(const c of this.ch)c.step(dt);this.locks(dt);this.upload()}
+  // two springs tied to the back of the head, a quick and a slow one: the single locks follow somewhere between them (hair() in toon.js)
+  locks(dt){const L=this.own.uLag;if(!L)return;const s=this.s*clamp(this.d.hip*1.1,.42,1)/* the small one has short hair */,W=this.world(2,0,-.30,-.14,cA),q=this.lk||(this.lk={t:Math.random()*20,a:[W.x,W.y,W.z,0,0,0],b:[W.x,W.y,W.z,0,0,0]}),g=[W.x,W.y,W.z];q.t+=dt;
+    if(hyp(q.b[0]-g[0],q.b[1]-g[1],q.b[2]-g[2])>1.6*s)for(const e of[q.a,q.b])for(let i=0;i<3;i++){e[i]=g[i];e[i+3]=0}
+    if(dt>0){const m=Math.max(1,Math.ceil(dt/.009)),h=dt/m;[[q.a,13,.42],[q.b,7.5,.34]].forEach(([e,w,z])=>{for(let k=0;k<m;k++)for(let i=0;i<3;i++){e[i+3]+=((g[i]-e[i])*w*w-2*z*w*e[i+3])*h;e[i]+=e[i+3]*h}})}
+    const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw);let far=0;[q.a,q.b].forEach((e,k)=>{let x=e[0]-g[0],y=(e[1]-g[1])*.5,z=e[2]-g[2];const f=x*sy+z*cy,mx=.006*s;if(f>0){const d=f-mx*(1-Math.exp(-f/mx));x-=sy*d;z-=cy*d}/* never forward into the back */const l=hyp(x,y,z)||1e-5,M=.17*s,r=M*(1-Math.exp(-l/M))/l;far=l/s;L.value[k].set(x*r,y*r,z*r,k?Math.min(1,l*r/M):s)});this.own.uAir.value.set(cy,0,-sy,q.t)}
   // turn the whole body about its hips: a roll, or a fall onto the back
   tumble(a,tz,drop,side){const R=tumQ.setFromAxisAngle(side?tumA.set(0,0,1):tumA.set(1,tz*.5,tz).normalize(),a),C=tumC.copy(this.pos[0]);C.y+=drop?0:.08;C.z+=drop?0:.1;for(let i=0;i<NB;i++){const p=this.pos[i];p.sub(C).applyQuaternion(R).add(C);p.y-=drop;this.q[i].premultiply(R)}}
   // a closed hand: the hilt lies along `ax` through the fist at `t`, the wrist sits behind it and bends, and the forearm follows
@@ -109,8 +223,8 @@ class Rig{
     const R=this.armR||.135,cost=th=>{vE.copy(C).addScaledVector(p,Math.cos(th-s0)).addScaledVector(r,Math.sin(th-s0));let h=0;for(let j=0;j<2;j++)for(let n=j?0:3;n<=9;n++){vW.copy(j?vE:A).lerp(j?W:vE,n/9).sub(this.eye);const d=vW.dot(D);if(d<L-.02&&d>0)h+=7*Math.max(0,(j&&n>1?R:.135)-vW.addScaledVector(D,-d).length())}/* nor into the chest */const X=vW.copy(vE).sub(this.pos[1]);return h+Math.abs(th)*.10+(Math.abs(X.x)<.12&&Math.abs(X.z)<.1&&X.y<.36?.5:0)};
     // she keeps the side she chose until another one is clearly better: two answers about as good must not make the elbow jump to and fro
     const g=this.tg||(this.tg=[0,0]),now=cost(g[i]);let best=1e9,to=0;for(let k=-12;k<=12;k++){const c=cost(k*.2);if(c<best){best=c;to=k*.2}}
-    if(best<now-.3*(1+now))g[i]=to;
-    if(dt!==0){const e=clamp((g[i]-s0)*20,-15,15)*(dt||.016);this.tw[i]=s0+e}}
+    if(best<now-(W.y<this.pos[2].y-.02?.02:.3*(1+now)))g[i]=to; /* once the hand is down again the elbow comes home */
+    if(dt!==0){const e=clamp((g[i]-s0)*14,-8.5,8.5)*(dt||.016);this.tw[i]=s0+e}}
   arm(b,sd,t,tw=0){const d=this.d,ps=this.ps,sj=this.pos[b].set(sd*d.shw,d.sh-.18,0).applyQuaternion(this.q[1]).add(this.pos[1]);
     // the shoulder goes with a long reach, and the elbow swings out when the hand is high
     tE.copy(t).sub(sj);const L=tE.length()||1,g=clamp((L/(d.ul+d.fl)-.72)*3)*.05*ps;sj.addScaledVector(tE,g/L);const up=smooth(.0,.32,(t.y-sj.y)/ps);tB.set(sd*lerp(.75,1,up),lerp(-.55,-.05,up),lerp(-.7,.1,up)).applyQuaternion(this.q[1]);tA.copy(t);this.two(b,sj,tA,d.ul,d.fl,tB,-1,tw);this.q[b+2].copy(this.q[b+1])}
@@ -137,10 +251,10 @@ const smU=v(),smV=v(),smY=new T.Vector3(0,1,0);
 class Chain{constructor(rig,o){Object.assign(this,{k:.12,g:1,follow:.6,drag:.94,sway:.05,keep:1},o);this.r=rig;const n=this.n;this.p=Array.from({length:n+1},v);this.o=Array.from({length:n+1},v);this.T=Array.from({length:n+1},v);this.t=Math.random()*9;this.off=[0,1,2].map(i=>o.at[i]-rig.bind[o.b][i]);for(let i=0;i<n;i++)rig.bind[o.base+i]=[o.at[0],o.at[1]-i*this.seg,o.at[2]];rig.ch.push(this)}
   dir(i,o){const a=this.rest[Math.min(i,this.rest.length-1)],s=Math.sin(this.t*1.9-i*.75)*this.sway*(i+1);o.set(a[0]+s,a[1]+Math.sin(this.t*1.3-i*.6)*this.sway*.5*(i+1),a[2]).normalize();if(this.follow)o.applyQuaternion(cQ.copy(ID).slerp(this.r.q[this.b],this.follow));const r=this.r,cy=Math.cos(r.yaw),sy=Math.sin(r.yaw),x=o.x,z=o.z;o.x=x*cy+z*sy;o.z=-x*sy+z*cy;return o}
   // hair falls over an arm drawn back behind the body, not round it: how far behind the back a point at height y has to stay
-  arms(y){let m=9;const r=this.r,A=this.aw;if(!A)return m;for(const k of A){const d=(y-k[1])/r.s,g=smooth(.34,.0,d)*smooth(-.75,-.30,d);if(k[0]<-.03*r.s&&g>0)m=Math.min(m,lerp(0,k[0]-.115*r.s,g))}return m}
-  step(dt){const r=this.r,n=this.n,p=this.p,o=this.o,L=this.seg*r.s;if(this.over){const sy=Math.sin(r.yaw),cy=Math.cos(r.yaw);this.aw=[4,7,5,8].map(b=>{r.world(b,0,0,0,cB);return[Math.max(-.36*r.s,(cB.x-r.wx)*sy+(cB.z-r.wz)*cy),cB.y]})}this.t+=dt;r.world(this.b,...this.off,cA);if(!this.ok||p[0].distanceTo(cA)>2.5*r.s){this.ok=1;p[0].copy(cA);o[0].copy(cA);for(let i=1;i<=n;i++){p[i].copy(p[i-1]).addScaledVector(this.dir(i-1,cD),L);o[i].copy(p[i])}}
+  arms(y){let m=9;const r=this.r,A=this.aw;if(!A)return m;for(const k of A){const d=(y-k[1])/r.s,g=smooth(.34,.0,d)*smooth(-.75,-.30,d);if(k[0]<-.03*r.s&&g>0)m=Math.min(m,lerp(0,k[0]-.22*r.s,g))}return m}
+  step(dt){const r=this.r,n=this.n,p=this.p,o=this.o,L=this.seg*r.s;if(this.over){const sy=Math.sin(r.yaw),cy=Math.cos(r.yaw);if(this.low){r.world(0,0,this.low[0]-.17-r.d.hip,-.245,cB);const f=(cB.x-r.wx)*sy+(cB.z-r.wz)*cy;r.world(this.b,...this.off,cA);this.bw=[f,cB.y,smooth(.45,.85,((cA.x-r.wx)*sy+(cA.z-r.wz)*cy-f)/Math.max(.1,cA.y-cB.y))]}this.aw=[4,7,5,8].map(b=>{r.world(b,0,0,0,cB);return[Math.max(-.36*r.s,(cB.x-r.wx)*sy+(cB.z-r.wz)*cy),cB.y]})}this.t+=dt;r.world(this.b,...this.off,cA);if(!this.ok||p[0].distanceTo(cA)>2.5*r.s){this.ok=1;p[0].copy(cA);o[0].copy(cA);for(let i=1;i<=n;i++){p[i].copy(p[i-1]).addScaledVector(this.dir(i-1,cD),L);o[i].copy(p[i])}}
     if(dt>0){const m=Math.min(3,Math.max(1,Math.round(dt/.012))),h=dt/m,dr=Math.pow(this.drag,h*60),kk=1-Math.pow(1-this.k,h*60);cB.copy(p[0]);const sy=Math.sin(r.yaw),cy=Math.cos(r.yaw);for(let q=1;q<=m;q++){p[0].lerpVectors(cB,cA,q/m);for(let i=1;i<=n;i++){const a=p[i],b=o[i],x=a.x,y=a.y,z=a.z;this.dir(i-1,cD);const kq=kk*(1-.5*(i-1)/n);a.x+=(x-b.x)*dr;a.y+=(y-b.y)*dr-9*this.g*h*h;a.z+=(z-b.z)*dr;cF.copy(p[i-1]).addScaledVector(cD,L);a.lerp(cF,kq);b.set(x,y,z);
-        if(this.keep){const f=(a.x-r.wx)*sy+(a.z-r.wz)*cy;let lm=(this.lim??-.13)*r.s;if(this.low&&a.y<r.wy+(this.low[0]+.10)*r.s)lm=Math.min(lm,lerp(this.low[1],this.lim,smooth(this.low[0],this.low[0]+.10,(a.y-r.wy)/r.s))*r.s);if(this.over)lm=Math.min(lm,this.arms(a.y));if(this.fwd!=null)lm=Math.min(lm,(p[0].x-r.wx)*sy+(p[0].z-r.wz)*cy+this.fwd*r.s); /* never in under the head it hangs from */if(f>lm){a.x-=sy*(f-lm)*.7;a.z-=cy*(f-lm)*.7}}if(a.y<r.wy+(this.fl||.07))a.y=r.wy+(this.fl||.07);cF.copy(a).sub(p[i-1]);let l=cF.length()||1e-4;if(this.up!=null&&cF.y>this.up*l){const hz=Math.hypot(cF.x,cF.z)||1e-4,k=Math.sqrt(1-this.up*this.up)*l/hz;cF.x*=k;cF.z*=k;cF.y=this.up*l;b.y=lerp(b.y,y,.5)}a.copy(p[i-1]).addScaledVector(cF,L/l);
+        if(this.keep){const f=(a.x-r.wx)*sy+(a.z-r.wz)*cy;let lm=(this.lim??-.13)*r.s;if(this.low&&a.y<r.wy+(this.low[0]+.10)*r.s)lm=Math.min(lm,lerp(this.low[1],this.lim,smooth(this.low[0],this.low[0]+.10,(a.y-r.wy)/r.s))*r.s);if(this.over)lm=Math.min(lm,this.arms(a.y));if(this.bw){const d=(a.y-this.bw[1])/r.s;if(d>-.2)lm=Math.min(lm,this.bw[0]+Math.max(0,d-.08)*r.s*1.1)} /* and over the great bow */if(this.fwd!=null)lm=Math.min(lm,(p[0].x-r.wx)*sy+(p[0].z-r.wz)*cy+this.fwd*r.s); /* never in under the head it hangs from */if(f>lm){a.x-=sy*(f-lm)*.7;a.z-=cy*(f-lm)*.7}}if(a.y<r.wy+(this.fl||.07))a.y=r.wy+(this.fl||.07);cF.copy(a).sub(p[i-1]);let l=cF.length()||1e-4;let up=this.bw?lerp(this.up,-.55,this.bw[2]):this.up;if(this.aw&&up!=null)up=Math.max(up,lerp(this.up,-.55,smooth(-.03,-.10,Math.min(this.aw[0][0],this.aw[1][0])/r.s)));/* an elbow drawn back lifts it */if(up!=null&&cF.y>up*l){const hz=Math.hypot(cF.x,cF.z)||1e-4,k=Math.sqrt(1-up*up)*l/hz;cF.x*=k;cF.z*=k;cF.y=up*l;b.y=lerp(b.y,y,.5)}a.copy(p[i-1]).addScaledVector(cF,L/l);
         // and never fold back sharply on itself
         if(i>1){cF.copy(p[i-1]).sub(p[i-2]).divideScalar(L);cD.copy(a).sub(p[i-1]).divideScalar(L);const c=cF.dot(cD),mn=this.bend||.72;if(c<mn){cD.addScaledVector(cF,-c).normalize().multiplyScalar(Math.sqrt(1-mn*mn)).addScaledVector(cF,mn);a.copy(p[i-1]).addScaledVector(cD,L)}}}}}
     else p[0].copy(cA);
@@ -148,7 +262,7 @@ class Chain{constructor(rig,o){Object.assign(this,{k:.12,g:1,follow:.6,drag:.94,
     const w=this.reach||0;if(w>.01){const g=this.goal,e=this.bow,q=clamp(w);for(let i=1;i<=n;i++){const u=i/n,v=1-u;cF.copy(p[0]).multiplyScalar(v*v).addScaledVector(e,2*u*v).addScaledVector(g,u*u);p[i].lerp(cF,q);o[i].copy(p[i])}}
     if(this.arm)for(let i=0;i<n;i++)r.sc[this.base+i]=[1,w>.01?clamp(p[i].distanceTo(p[i+1])/L,.7,1.9):1,1];
     const cy=Math.cos(r.yaw),sy=Math.sin(r.yaw);for(let i=0;i<=n;i++){const x=(p[i].x-r.wx)/r.s,y=(p[i].y-r.wy)/r.s,z=(p[i].z-r.wz)/r.s;this.T[i].set(x*cy-z*sy,y,x*sy+z*cy)}
-    for(let i=0;i<n;i++){const b=this.base+i;r.pos[b].copy(this.T[i]);cD.copy(this.T[i+1]).sub(this.T[i]).normalize();{const h=Math.hypot(cD.x,cD.z),az=cD.z>.2?1:-1,q=-az*Math.max(.0,h);cF.set(cD.x*.0,-Math.abs(q),-cD.y);if(cF.lengthSq()<.01)cF.set(0,0,1);if(this.turn){smU.set(0,0,1).applyQuaternion(r.q[this.b]);const h=Math.atan2(smU.x,smU.z)*this.turn,x=cF.x,z=cF.z;cF.x=x*Math.cos(h)+z*Math.sin(h);cF.z=z*Math.cos(h)-x*Math.sin(h)}}if(this.soft&&this.qi>n){cQ.copy(r.q[b]);basis(r.q[b],cD,cF);r.q[b].slerpQuaternions(cQ,r.q[b].clone(),1-Math.pow(1-this.soft,Math.max(dt,0)*60))}else{basis(r.q[b],cD,cF);this.qi=(this.qi||0)+1}}}
+    for(let i=0;i<n;i++){const b=this.base+i;r.pos[b].copy(this.T[i]);cD.copy(this.T[i+1]).sub(this.T[i]).normalize();{/* square to the bone at every angle: past the level it must not flip over */cF.set(0,cD.z,-cD.y);if(cF.lengthSq()<.01)cF.set(0,0,1);if(this.turn){smU.set(0,0,1).applyQuaternion(r.q[this.b]);const h=Math.atan2(smU.x,smU.z)*this.turn,x=cF.x,z=cF.z;cF.x=x*Math.cos(h)+z*Math.sin(h);cF.z=z*Math.cos(h)-x*Math.sin(h)}}if(this.soft&&this.qi>n){cQ.copy(r.q[b]);basis(r.q[b],cD,cF);r.q[b].slerpQuaternions(cQ,r.q[b].clone(),1-Math.pow(1-this.soft,Math.max(dt,0)*60))}else{basis(r.q[b],cD,cF);this.qi=(this.qi||0)+1}}}
 }
 G.Chain=Chain;
 // ---- verlet cape
