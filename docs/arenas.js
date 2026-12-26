@@ -20,7 +20,7 @@ const tube=(K,x,y,z,l,c,ry=0)=>K.at(x,y,z,ry,k=>{k.box(0,0,0,.22,l,.12,0x2a2d33,
 G.ARENAS={
  reeds:{n:'渡站',sun:[-.62,.36,-.70],sd:[-.30,.235,-.9],sc:[1.9,1.0,.45],sky:[.17,.25,.36],gnd:[.10,.12,.13],fog:[.98,.50,.17],fogD:[.62,.36,.22],top:[.05,.17,.27],cl:[.72,.30,.13],cloud:.8,disc:1.2,star:0,fk:.018,fs:13,tint:[[.96,.98,1.06],[1.06,1,.9]],wind:.9,
   water:{y:.035,col:[.075,.055,.04],al:.45,rf:1.05,chop:.8},wx:{n:150,c:[1.0,.8,.5],v:[.5,-.08,.25],s:[.012,.02],sw:.6,b:[14,6,14]},dust:[.35,.24,.15],
-  build(K,R){ground(K,46,(x,z)=>{const r=hyp(x,z);return fbm(x*.25+3,z*.25)*.16-.09+smooth(8,16,r)*(fbm(x*.11,z*.11)*.9-.28)},(x,z,y)=>{const k=.6+.5*fbm(x*.6,z*.6);return[.36*k,.27*k,.19*k]},M.earth);
+  build(K,R){ground(K,46,(x,z)=>{const r=hyp(x,z);return Math.min(fbm(x*.25+3,z*.25)*.16-.15,-.03)+smooth(8,16,r)*(fbm(x*.11,z*.11)*.9-.22)},(x,z,y)=>{const k=.6+.5*fbm(x*.6,z*.6);return[.36*k,.27*k,.19*k]},M.earth);
    for(let i=0;i<3800;i++){const a=R()*TAU,r=7.6+Math.pow(R(),.75)*20,x=Math.cos(a)*r,z=Math.sin(a)*r;const d=fbm(x*.22+9,z*.22);if(d<.42||(Math.abs(angDiff(-PI/2-.75,a))<.32&&r<22))continue;reed(K,x,z,1.3+R()*1.5,0x4e3d22,0xa98848,R,R()<.42?0xe0c698:0)}
    ridge(K,110,20,0x7a6458,3,{a0:PI*1.3,a1:PI*2.4});
    // a platform going under, its lamps, and the line of pylons walking out to sea

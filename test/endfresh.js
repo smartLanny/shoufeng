@@ -1,0 +1,4 @@
+// node endfresh.js: 从没载入过陶的页面直接打归一，要能走到结局，不能报错
+const{start,TMP}=require('./lib');(async()=>{const W=['sang','nuo','mu','gen','pan','qi','shuo','lix','yan','shen','tao','kong','long'];const r=await start({save:{got:W,full:1,gift:'归潮'},w:390,h:844});let errs=0;r.p.on('pageerror',e=>{if(!errs++)console.log('ERR',e.message)});
+await r.duel('shan');console.log('tao ready',await r.ev("!!G.artReady('tao')"));await r.run(30);await r.ev("G.D.f.ph=2;G.D.finished();0");const n=[];for(let i=0;i<60;i++){await r.run(30);const s=await r.ev("[G.D&&G.D.overT,G.D&&!!G.D.pal,G.D&&G.D.over].join(' ')");if(i%6===0){console.log(i,s);if(n.length<8){await r.shot('_ef'+n.length);n.push('_ef'+n.length+'.jpg')}}const t=await r.ev("G.D?G.D.overT||0:99");if(t>10.5)break}
+console.log(await r.ev("G.D&&G.D.overT"),'errors',errs);require('./lib').sheet(n,n.length,'endfresh');await r.b.close();process.exit(errs?1:0)})()

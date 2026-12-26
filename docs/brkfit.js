@@ -32,7 +32,7 @@ const FR={shan:{gauR:fA(-1,.05),skirt:ribs(-.24,.24,.16,.016),halo:fH([[-.17,.12
  kong:{gauR:fA(-1,.036),knee:fS(1,.04),helm:fH([[0,.2,-.02]],[0,1,-.3],.04)}};
 G.PARTFRAME=FR;Object.assign(G.GK,{fA,fS,fH,ribs,J});
 // ---------------- building
-G.buildBody=id=>{const C=G.CAST[id],pk=C.pack||id,s=new S(C.dim,G.PACK&&G.PACK[pk]?pk:null),wh=C.mk(s),wi=G.WP[C.wp](s,C.wpo||{}),b=s.k.single,n1=b.n,j=J(s),sel=C.parts||SEL[id],fr=C.frames||FR[id]||{};
+G.buildBody=id=>{const C=G.CAST[id],pk=C.pack||id,s=new S(C.dim,G.PACK&&G.PACK[pk]?pk:null),wh=C.mk(s),hw_=G.headFit(s,id),wi=G.WP[C.wp](s,C.wpo||{}),b=s.k.single,n1=b.n,j=J(s),sel=C.parts||SEL[id],fr=C.frames||FR[id]||{};
  if(sel){const cb=new Int8Array(NB).fill(-1);(s.ch||[]).forEach((c,i)=>{for(let k=0;k<c.n;k++)cb[c.base+k]=i});
   for(const n in sel){const f=sel[n],k=s.parts[n]=s.parts[n]||Object.keys(s.parts).length+1,hit=new Uint8Array(n1);for(let i=0;i<n1;i++){if(s.bp[i])continue;const b0=s.b[i*3];if(f(b0,b.p[i*3],b.p[i*3+1],b.p[i*3+2],cb[b0],j))hit[i]=1}
    // whole triangles only, so that no edge is left hanging between a part and the rest

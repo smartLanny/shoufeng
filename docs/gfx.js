@@ -20,7 +20,7 @@ function noiseTex(){
 
 const NL=6;
 const U=G.U={uN:{value:null},uT:{value:0},uSunC:{value:V3(1.75,1.12,.66)},uSky:{value:V3(.12,.17,.29)},uGnd:{value:V3(.075,.11,.12)},
-  uFogC:{value:V3(.15,.215,.225)},uFogD:{value:V3(.05,.072,.12)},uFogY:{value:-1.4},uFogK:{value:.0065},uPl:{value:V3()},uCam:{value:V3()},uCut:{value:1},uTg:{value:new THREE.Vector4()},uLow:{value:1.1},
+  uFogC:{value:V3(.15,.215,.225)},uFogD:{value:V3(.05,.072,.12)},uFogY:{value:-1.4},uFogK:{value:.0065},uPl:{value:V3()},uCam:{value:V3()},uCut:{value:1},uNear:{value:0},uTg:{value:new THREE.Vector4()},uLow:{value:1.1},
   uLP:{value:Array.from({length:NL},()=>new T.Vector4(0,-99,0,1))},uLC:{value:Array.from({length:NL},()=>V3())},uGlow:{value:1},uWind:{value:1},uPipe:{value:0},uFogS:{value:14},uSunD:{value:V3(-.6,.5,-.5)},uSkyT:{value:V3(.1,.14,.25)},uDisc:{value:1},uStar:{value:0},uCloud:{value:.6},uClC:{value:V3(.5,.3,.2)}};
 
 // one definition of the Hush colour, shared by the sea plane and everything sinking into it
@@ -64,7 +64,7 @@ const FS=HUSH+`
 #ifdef FADE
 uniform float uFade;
 #endif
-uniform sampler2D uN; uniform float uFogS; uniform float uT,uFogY,uFogK,uCut,uGlow,uPipe,uLow; uniform vec3 uSunC,uSky,uGnd,uFogC,uFogD,uPl,uCam; uniform vec4 uTg;
+uniform sampler2D uN; uniform float uFogS; uniform float uT,uFogY,uFogK,uCut,uGlow,uPipe,uLow,uNear; uniform vec3 uSunC,uSky,uGnd,uFogC,uFogD,uPl,uCam; uniform vec4 uTg;
 uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}];
 varying vec3 vW,vP,vNr; varying vec4 vC; varying vec4 vL; varying float vM;
 #ifdef SKIN
@@ -89,6 +89,7 @@ void main(){
   #else
   float lowY=uLow;
   #endif
+  if(uNear>0.&&vW.y>.10) cov=min(cov,smoothstep(2.6,3.2,D)); /* a staged finish: nothing of the place stands between the camera and them */
   if(uCut>0. && vW.y>uPl.y+lowY){ vec3 L=uCam-uPl; float l=length(L); L/=l; vec3 q=vW-uPl; float t=dot(q,L); if(t>.7&&t<l){ float r=length(q-L*t); cov=smoothstep(.55,1.5,r); } if(D<2.4) cov=min(cov,smoothstep(.9,2.2,D));
     if(uTg.w>.1){ vec3 M=uCam-uTg.xyz; float m=length(M); M/=m; vec3 g=vW-uTg.xyz; float u=dot(g,M); if(u>uTg.w*.8&&u<m) cov=min(cov,smoothstep(uTg.w*.6,uTg.w*1.15,length(g-M*u))); }
     if(cov<.99){ cov+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.16; if(cov<.06) discard; } }
@@ -204,7 +205,7 @@ G.rigCloth=()=>{const m=G.clothMat();m.defines.RIG=1;return m};
 G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={value:1};return m};
 G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uLit:{value:1},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uHeat:{value:new T.Vector4(2.6,.8,.16,0)},uKeen:{value:0},uBk:{value:new Array(14).fill(0)},uBkC:{value:V3(.4,1.5,1.9)}};
   const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
-  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec4 aB; uniform vec4 uB[NB*3]; uniform float uBk[14]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); { float bk=aB.w>.5||aB.w<-.5?uBk[int(abs(aB.w)+.5)]:0.; if(aB.w>.5?bk>1.5:(aB.w<-.5&&bk<1.5)) gl_Position=vec4(2.,2.,2.,1.); } vZ=gl_Position.zw; }`,
+  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec4 aB; uniform vec4 uB[NB*3]; uniform float uBk[14]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); { float bk=aB.w>.5||aB.w<-.5?uBk[int(abs(aB.w)+.5)]:0.; if(aB.w>.5?bk>1.5:(aB.w<-.5&&bk<1.5)) gl_Position=vec4(2.,2.,1e5,1.); } vZ=gl_Position.zw; }`,
     fragmentShader:`#include <packing>
     varying vec2 vZ; void main(){ gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5); }`});
   return{m,d,own}};
@@ -254,7 +255,8 @@ G.initGfx=function(canvas){
   col+=texture2D(b,v).rgb*.5; vec2 q=c*vec2(mix(1.,asp,.35),1.);float vg=1.-dot(q,q)*.95;col*=mix(.42,1.,smoothstep(0.,.95,vg));
   col=aces(col*.9);float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(l),desat);col=mix(col*tintS,col*tintH,smoothstep(.05,.7,l));col+=(tintS-1.)*.03*(1.-l);
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
-  col*=.955+.09*pf; col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(c)*1.25)); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);col+=(g-.5)*.02;
+  float sk=0.; { float ma=texture2D(t,v).a; sk=smoothstep(.986,.975,ma)*smoothstep(.95,.965,ma); pf=mix(pf,.5,.9*sk); } // no paper grain on skin (toon.js marks it with alpha .97)
+  col*=.955+.09*pf; col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(c)*1.25)); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);col+=(g-.5)*.02*(1.-.8*sk);
   #undef v
   if(rush>0.){vec2 q=c*vec2(asp,1.);float an=atan(q.y,q.x);float n=texture2D(uN,vec2(an*3.2,floor(uT*24.)*.17)).b,m=texture2D(uN,vec2(an*1.3,floor(uT*24.)*.31)).a;float L=smoothstep(.62,.72,n*.7+m*.4)*smoothstep(.30,.62,length(q)+(m-.5)*.1);col=mix(col,vec3(.93,.96,1.),L*rush*.75);}
   if(imp>0.){ // only the two of them, cut out of paper: bodies in one tone, their inner drawing in the other

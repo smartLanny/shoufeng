@@ -9,7 +9,7 @@ const P=G.mkP;
 const s=(hits,rec,o={})=>Object.assign({hits,rec},o);
 const dual=(w,d,lh,ld,c,h,hr,fw)=>P(w,d,c,h,hr,fw,{lh,ld});
 G.FOES=[
-{id:'sang',arena:'reeds',n:'七号',t:'渡站的检票员',place:'渡站',edge:100,ph:1,dmg:12,str:20,gap:2.05,think:[.75,1.3],pat:[3,5],lean:.12,
+{id:'sang',arena:'reeds',n:'七号',t:'渡站的检票员',place:'渡站',open:[0,2,3,4,1],edge:100,ph:1,dmg:12,str:20,gap:2.05,think:[.75,1.3],pat:[3,5],lean:.12,
  idle:P([-.14,-.36,.3],[.12,.55,.8],[.06,-.3,0],[0,-.08,0],[0,-.12,0],.8),
  radio:'“溟，请返回岗位。这是例行提醒。”',
  pre:['溟断线多年，从海底爬上来的时候，只剩一具圆滚滚的省电机体。','码头上的七号还在查票。命令说，不许放行。'],

@@ -55,6 +55,7 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 | 画风：平涂、墨线、裂纹 | `toon.js`，底层渲染和抗锯齿 `gfx.js` |
 | 贴图的载入和绘制 | `paint.js`，位置表在 `art.js` 的 `G.PACK` |
 | 骨架、头发 | `rig.js`（骨头最多 38 根） |
+| 每个人的头型、发色、腮红、眼睛、腿和腰 | `heads.js` 里的表 |
 | 人物模型 | 溟 `ming.js`，Q 版溟、陶、哏、朔、珑、参商 `cast.js`，糯、幕、绮 `cast-b.js`，白龙 `dragon.js`，作为对手的溟 `cast2.js`（同一代号后载入的会盖掉先载入的，`kin.js` 和 `cast2.js` 里还留着几个旧模型），五台机械和兵器 `mech.js`，壳子下面的骨架 `inner.js`，公用零件 `people.js`、`girls.js`、`chibi.js`、`machines.js` |
 | 场地、水面 | `arenas.js`、`water.js`，拼几何体的工具 `kit.js` |
 | 火花、烟、天气 | `fx.js` |
@@ -78,9 +79,11 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 改了什么 | 跑什么 |
 |---|---|
 | 任何东西 | `npm test`、`saves` |
-| 触屏、暂停 | `touch`、`pause` |
+| 触屏、暂停 | `touch`、`pause`，横屏划动和放不放得下 `land` |
+| 载入、开场、结局 | `race`（连点和中途返回）、`endfresh`（直接打归一到结局） |
 | 界面 | `pages 390 844 p`、`pages 844 390 q`，路线图和设置 `flow menu`，教学 `tut` |
-| 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看） |
+| 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看）、`near nuo`（对决里的脸和头部近照）、`turn 目录 qi,nuo`（头部六个角度） |
+| 手、手臂、裙子 | `hand tao`、`armface qi`（手臂挡脸的帧占多少）、`skirt tao`（腿有没有穿出来） |
 | 部位和破坏 | `brk tao`（全部打坏的样子）、`crash dispose tao,gen`（打坏再换场，不能报错） |
 | 性能 | `tri qi,tao`（一帧画多少三角形），`lodcmp tao 名字`（改精度前后各拍一张对比） |
 | 白龙、绮的手臂 | `dragon`（变身到最后一次收锋），`arm`（背后的手臂劈一刀的连续帧） |

@@ -1,0 +1,5 @@
+// node race.js: 载入时连点三下“拔刀”，或者中途返回标题，最多只能开出一场，多了就失败
+const ok=(t,v,n,m)=>{console.log(t,JSON.stringify(v));if(v[0]!==n||v[1]!==m){console.log('FAIL');process.exitCode=1}};const{start}=require('./lib');(async()=>{const r=await start({save:{full:0}});await r.ev("window.__n=0;const D0=G.Duel;G.Duel=class extends D0{constructor(...a){super(...a);__n++}};const n0=G.needArt;G.needArt=async(...a)=>{await n0(...a);await new Promise(r=>setTimeout(r,1500))};0");
+ok('three taps',await r.ev("(async()=>{const o={quick:true,noTeach:true};await Promise.all([G.startDuel('gen',o),G.startDuel('gen',o),G.startDuel('gen',o)]);return[__n,G.mode,G.D&&G.D.def.id]})()"),1,'duel');
+ok('back, then another',await r.ev("(async()=>{__n=0;const o={quick:true,noTeach:true};const a=G.startDuel('tao',o);await G.toMenu();const b=G.startDuel('sang',o);await Promise.all([a,b]);return[__n,G.mode,G.D&&G.D.def.id]})()"),1,'duel');
+ok('back only',await r.ev("(async()=>{__n=0;const a=G.startDuel('tao',{quick:true});await G.toMenu();await a;return[__n,G.mode,!!G.D]})()"),0,'menu');await r.b.close()})().catch(e=>{console.log(String(e.stack).slice(0,600));process.exit(1)})
