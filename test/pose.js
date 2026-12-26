@@ -1,0 +1,2 @@
+// node pose.js id line phase : holds one pose of the foe and takes two stills
+const{start}=require('./lib');const[,,id,l,ph='wind']=process.argv;(async()=>{const r=await start({save:{},w:390,h:844});await r.duel(id);await r.run(6);await r.ev(`G.D.think=1e9;G.D.f.think=1e9;G.D.p.gd=false;var _P=G.LINES.${l}.${ph};G.D.f.state='rest';G.D.f.def.idle=_P;G.D.f.base=_P;G.D.f.an.play([[.2,_P],[99,_P]]);0`);await r.run(40);await r.shot(`pose_${id}_${l}_${ph}`);await r.b.close()})()

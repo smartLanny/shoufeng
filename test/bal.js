@@ -1,0 +1,3 @@
+// node bal.js id skill fights -> how a stand-in player fares
+const{start}=require('./lib');const bot=require('./botsrc');const[,,id='sang',sk='.8',n='3',sv='{}']=process.argv;(async()=>{const r=await start({save:JSON.parse(sv)});await r.ev(bot+`(${sk})`);const out=[];for(let i=0;i<+n;i++){await r.duel(id);let t=0,mx=0;while(t<240){await r.run(120);t+=2;const o=await r.ev('G.D&&G.D.over');if(o){await r.run(60);break}}out.push(await r.ev('G.D?({o:G.D.over,t:G.D.n.t|0,hp:G.D.p.hp|0,e:G.D.f.e|0,ph:G.D.f.ph,c:G.D.n.clash,b:G.D.n.block,ev:G.D.n.ev,h:G.D.n.hurt,dr:G.D.p.drinks}):null'))}
+console.log(id,sk,out.map(o=>JSON.stringify(o)).join('\n   '));await r.b.close()})()

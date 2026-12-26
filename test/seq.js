@@ -1,0 +1,5 @@
+// node seq.js id : 10 back-to-back frames through a clash and through her own attack, plus a sharp still of each
+const{start}=require('./lib');const bot=require('./botsrc');const[,,id]=process.argv;(async()=>{const r=await start({save:{},w:390,h:844});await r.duel(id);await r.ev(bot+'(1)');const sheet=async(tag,k)=>{const n=[];for(let i=0;i<10;i++){const f='_'+id+tag+i;await r.shot(f);n.push(f);await r.run(k)}require('child_process').execSync(`cd '${__dirname}/../tmp' && ffmpeg -y -loglevel error ${n.map(f=>`-i ${f}.jpg`).join(' ')} -filter_complex "xstack=inputs=10:layout=${n.map((_,i)=>`${(i%5)*390}_${(i/5|0)*844}`).join('|')}" -q:v 3 ${id}_${tag}.jpg && rm ${n.map(f=>f+'.jpg').join(' ')}`)};
+for(let i=0;i<900;i++){await r.run(1);if(await r.ev("G.D.f.state==='str'&&!G.D.f.done&&!G.PERIL[G.D.hit()[0]]&&G.D.f.ht<.2&&G.D.f.ht>.15"))break}await sheet('clash',2);
+for(let i=0;i<900;i++){await r.run(1);if(await r.ev("G.D.p.state==='atk'&&G.D.p.t<.05"))break}await sheet('attack',2);
+for(let i=0;i<1500;i++){await r.run(1);if(await r.ev("G.D.f.state==='str'&&!G.D.f.done&&!!G.PERIL[G.D.hit()[0]]&&G.D.f.ht<.4"))break}await sheet('peril',4);await r.b.close()})()

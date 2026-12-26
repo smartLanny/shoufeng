@@ -1,0 +1,15 @@
+{
+  "name": "shoufeng",
+  "private": true,
+  "description": "收锋：手机浏览器里的一对一拼刀游戏（非商用同人 demo）",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "start": "node test/serve.js",
+    "check": "node tools/check.js",
+    "smoke": "node test/smoke.js",
+    "test": "npm run check && npm run smoke"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

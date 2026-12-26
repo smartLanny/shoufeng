@@ -1,0 +1,33 @@
+name: 检查
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: 路径、语法、字体、声音、存档键、隐私
+        run: npm run check
+      - name: 用手机尺寸打开，点进游戏
+        run: npm run smoke
+      - name: 老存档还能接着玩
+        run: node test/saves.js
+      - name: 留下截图
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: tmp/*.jpg
+          if-no-files-found: ignore

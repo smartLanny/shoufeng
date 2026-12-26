@@ -1,0 +1,3 @@
+// node tut.js: 第一次玩的教学，一步一张
+const{start}=require('./lib');(async()=>{const r=await start({});await r.shot('t0');await r.ev('G.mode');await r.duel('sang',{});const n=['t0'];await r.run(170);await r.shot('t1');n.push('t1');for(let j=2;j<7;j++){for(let i=0;i<500;i++){await r.run(2);if(await r.ev('!!(G.D&&G.D.slowed)'))break}await r.run(8);await r.shot('t'+j);n.push('t'+j);await r.ev("(()=>{const l=G.D.slowed&&G.D.slowed.l;l==='n'?(G.D.press('g'),setTimeout(()=>0)):G.D.swipe(l==='G'?'up':l==='S'?'down':'left')})()");await r.run(20);await r.ev("G.D.release('g')")}
+require('child_process').execSync(`cd '${__dirname}/../tmp' && ffmpeg -y -loglevel error ${n.map(f=>`-i ${f}.jpg`).join(' ')} -filter_complex hstack=${n.length} -q:v 3 t.jpg`);await r.b.close()})()

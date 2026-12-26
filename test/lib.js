@@ -1,0 +1,9 @@
+// opens the game, stops its own clock and steps frames by hand. pictures go to tmp/. Uses PORT if a server is already running there
+const{launch}=require('./browser'),{listen,BASE}=require('./serve');const fs=require('fs'),path=require('path');const TMP=path.join(__dirname,'../tmp');fs.mkdirSync(TMP,{recursive:true});exports.TMP=TMP;
+exports.start=async(o={})=>{const s=process.env.PORT?{url:`http://localhost:${process.env.PORT}${BASE}`,close(){}}:await listen();const b=await launch(),close=b.close.bind(b);b.close=async()=>{s.close();await close()};const c=await b.newContext({viewport:{width:o.w||390,height:o.h||844},deviceScaleFactor:+process.env.DPR||o.dpr||1,hasTouch:true,isMobile:true});const p=await c.newPage();p.on('console',m=>{const t=m.text();if(!/GL_CLOSE|GPU stall|Automatic fallback/.test(t))console.log('>',t.slice(0,1500))});p.on('pageerror',e=>{console.log('ERR',e.stack.slice(0,900));process.exitCode=1});
+ if(o.save)await p.addInitScript(s=>localStorage.setItem('shoufeng.save.v1',s),JSON.stringify(Object.assign({v:1,got:[],xp:0,up:{},gift:null,tut:{n:9,G:9,S:9,H:9,go:1,hone:9,full:9,open:9},hard:{},best:{},rush:0,rushT:0,vm:0,vs:0,q:1,buzz:0,end:0},o.save)));
+ await p.goto(s.url);await p.waitForFunction('G.ready===true',{timeout:120000});await p.evaluate('G.manual=true');
+ const r={b,p,ev:(f,a)=>p.evaluate(f,a),shot:async f=>{await p.evaluate('G.render()');await p.screenshot({path:path.join(TMP,f+'.jpg'),type:'jpeg',quality:88})},
+ canvas:async f=>{const d=await p.evaluate(()=>{G.render();return document.querySelector('canvas').toDataURL('image/jpeg',.9)});fs.writeFileSync(path.join(TMP,f+'.jpg'),Buffer.from(d.split(',')[1],'base64'))},
+ run:(n,dt=1/60)=>p.evaluate(([n,dt])=>{const R=G.render;G.render=()=>{};for(let i=0;i<n;i++){if(G.bot)G.bot(dt);G.frame(dt)}G.render=R},[n,dt]),
+ duel:(id,o)=>p.evaluate(async([id,o])=>{await G.startDuel(id,o)},[id,o||{quick:true}])};return r};

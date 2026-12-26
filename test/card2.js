@@ -1,0 +1,2 @@
+// node card2.js id [w h]: 等到危险的一刀，看屏幕上的字
+const{start}=require('./lib');const bot=require('./botsrc');const[,,id,w=390,h=844]=process.argv;(async()=>{const r=await start({save:{},w:+w,h:+h});await r.duel(id);await r.ev(bot+'(1)');for(let i=0;i<2500;i++){await r.run(1);if(await r.ev("G.D.f.state==='str'&&!G.D.f.done&&!!G.PERIL[G.D.hit()[0]]&&G.D.f.ht>.12&&G.D.f.ht<.3"))break}await r.ev("G.ui.glyph(G.D.hit()[0]);(e=>{e.style.animation='none';e.style.opacity=1})(document.getElementById('glyph'));0");await r.shot('card_'+id+'_'+w);await r.b.close()})()

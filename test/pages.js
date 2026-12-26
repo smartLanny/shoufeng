@@ -1,0 +1,5 @@
+// node pages.js w h out: 每个页面各一张，拼成 tmp/<out>.jpg
+const{start}=require('./lib');const[,,W='390',H='844',out='p']=process.argv;(async()=>{const r=await start({save:{got:['sang','yan','pan'],xp:300,gift:'开闸'},w:+W,h:+H});const n=[];const s=async()=>{const f=out+n.length;await r.shot(f);n.push(f)};
+await r.ev('G.toMenu&&G.mode');await r.run(40);await s();const c=async q=>{await r.ev(q=>document.querySelector(q).click(),q);await r.run(20);await r.p.waitForTimeout(300)};
+await c('#up');await s();await c('#x');await c('#ru');await s();await c('#x');await c('#st');await s();await c('#mv');await s();await c('#x');await c('#x');await c('#go');await r.p.waitForTimeout(500);await s();await c('.go');await r.p.waitForTimeout(6000);await r.p.waitForFunction('G.mode==="duel"',{timeout:60000});await r.run(60);await s();await r.run(120);await s();
+const k=+W>+H?2:n.length;require('child_process').execSync(`cd '${__dirname}/../tmp' && ffmpeg -y -loglevel error ${n.map(f=>`-i ${f}.jpg`).join(' ')} -filter_complex "xstack=inputs=${n.length}:layout=${n.map((_,i)=>`${(i%k)*W}_${(i/k|0)*H}`).join('|')}" -q:v 3 ${out}.jpg`);await r.b.close()})()
