@@ -152,7 +152,7 @@ G.WP.moon=s=>{s.p(B.w,K=>{grip(K,-.62,.5,.018,0x17151c,0xd8a83c);K.lathe(0,.5,0,
   for(const[q,R,h]of[[1,.3,.29],[-1,.21,.2]]){const O=[],I=[];for(let i=0;i<=10;i++){const t=i/10*2-1;O.push([0,1.12+t*h*1.15,q*(R*(1-.42*t*t)+.0)]);I.push([0,1.12+t*h*.62,q*(.02+.055*t*t*3)])}const m=O.length;for(let i=0;i<m-1;i++){const M2=k=>O[k].map((v,j)=>lerp(I[k][j],v,.72));for(const x of[1,-1]){const e=(p,d)=>[p[0]+x*d,p[1],p[2]];const a=e(I[i],.017),b=e(I[i+1],.017),c=e(M2(i+1),.013),d=e(M2(i),.013),f=O[i],g=O[i+1];const fl=(x*q>0);fl?K.quad(a,b,c,d,hex(0x24212b),M.bone):K.quad(b,a,d,c,hex(0x24212b),M.bone);fl?K.quad(d,c,g,f,hex(0xf2eee6),M.blade):K.quad(c,d,f,g,hex(0xf2eee6),M.blade)}}}
   K.lathe(0,1.1,0,[[.03,0],[.036,.02],[.03,.04]],10,0xd8a83c,M.metal,{j:0});K.lathe(0,1.17,0,[[.001,-.03],[.034,0],[.001,.03]],8,0xc22c40,M.glow,{cap:false,j:0})});return{tip:1.38,mid:.6,g2:-.4}};
 Object.assign(G.PK,{clump,plate,spl,cr,nz,X3,skirt,pleat,ruff,bow,taper});
-G.GK={B,M,L,X3,nz,sub,cr,spl,clump,taper,plate,bow,HT,head,over,lock,skull,crown,hipY,chY,legs,torso,arms,skirt,pleat,ruff,GD,FACE,loft,disc,headY,dim};
+G.GK={SK,B,M,L,X3,nz,sub,cr,spl,clump,taper,plate,bow,HT,head,over,lock,skull,crown,hipY,chY,legs,torso,arms,skirt,pleat,ruff,GD,FACE,loft,disc,headY,dim};
 const C=G.CAST;
 C.li=Object.assign(C.li,{dim:GD,capes:[],wheel:0,mk:ming});
 C.tao=Object.assign(C.tao,{dim:GD,capes:[],wheel:0,mk:tao});

@@ -54,6 +54,10 @@ const drawFace=(g,p,ex)=>{g.save();g.scale(S,-S);g.translate(10,-20);// now x -1
   g.restore()};
 const FC={};
 G.IMG={};G.loadArt=()=>Promise.all(Object.entries(G.ART||{}).map(([n,u])=>{const i=new Image();i.src=u;return i.decode().then(()=>{G.IMG[n]=i}).catch(()=>{})})).then(()=>{G.ART=null});
+// one fighter's own art comes in its own file, fetched the first time it is wanted
+const AF={},AR={},got={};G.ARTOF=(id,o)=>{got[id]=Promise.all(Object.entries(o).map(([n,u])=>{const i=new Image();i.src=u;return i.decode().then(()=>{G.IMG[n]=i})}))};
+const akin={lix:'li'};G.artReady=id=>{id=akin[id]||id;return!(G.PACK&&G.PACK[id])||!!AR[id]};
+G.needArt=(...ids)=>Promise.all(ids.map(id=>akin[id]||id).map(id=>G.artReady(id)?0:AF[id]||(AF[id]=new Promise((ok,no)=>{const e=document.createElement('script');e.src='art/'+id+'.js';e.onload=()=>got[id].then(()=>{AR[id]=1;ok()},no);e.onerror=no;document.head.appendChild(e)}).catch(e=>{delete AF[id];throw e}))));
 G.faceTex=p=>{if(FC[p.id])return FC[p.id];const im=G.IMG['face-'+p.id];if(im){const c=cv(im.width,im.height);c.getContext('2d').drawImage(im,0,0);return FC[p.id]=tex(c)}const c=cv(1024,1024),g=c.getContext('2d');for(let e=0;e<4;e++){const x=(e&1)*512,y=(e>1?1:0)*512;g.save();g.beginPath();g.rect(x,y,512,512);g.clip();g.translate(x,y);drawFace(g,p,e);g.restore()}return FC[p.id]=tex(c)};
 G.drawFace=drawFace;
 // ---------- pattern sheet
@@ -90,5 +94,12 @@ const sign=(n,ch,bg,fg)=>tile(n,128,128,1,1,0,(g,w,h)=>{if(bg){g.fillStyle=bg;g.
 sign('g7','柒','','#1c1a22');sign('gx','信','','#f4f0e8');sign('gc','拆','','#c23a26');sign('gj','界','','#1c1a22');sign('g1','一','','#c23a26');sign('gt','陶','','#f0e4d4');
 tile('haz',256,64,1,1,0,(g,w,h)=>{g.fillStyle='#e8a834';g.fillRect(0,0,w,h);g.fillStyle='#1c1a22';for(let i=-1;i<8;i++){g.beginPath();g.moveTo(i*40,h);g.lineTo(i*40+20,h);g.lineTo(i*40+52,0);g.lineTo(i*40+32,0);g.fill()}});
 G.TL=ts;
+// ---------- the wardrobe of a heroine: her own colour sheet, and one of normals (red, green) with shade (blue)
+const WR=new Map();G.TW={};
+G.wearIds=id=>{if(G.TW[id])return G.TW[id];const o={};let k=1;for(const n in G.PACK[id].t)o[n]=k++;return G.TW[id]=o};
+G.wear=id=>{let w=WR.get(id);if(w){WR.delete(id);WR.set(id,w);return w}const im=G.IMG[id+'-tex'],nm=G.IMG[id+'-nrm'],sm=G.IMG[id+'-shd'],P=G.PACK[id];const At=new T.Texture(im);At.colorSpace=T.NoColorSpace;At.minFilter=T.LinearMipmapLinearFilter;At.anisotropy=4;At.needsUpdate=true;
+  const c=cv(nm.width,nm.height),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(sm,0,0);const S=g.getImageData(0,0,c.width,c.height).data;g.drawImage(nm,0,0);const N=g.getImageData(0,0,c.width,c.height),d=N.data;for(let i=2;i<d.length;i+=4)d[i]=S[i-2];g.putImageData(N,0,0);
+  const R=Array.from({length:24},()=>new T.Vector4()),Q=Array.from({length:24},()=>new T.Vector4(1,1,0,0)),W=im.width,H=im.height,I=G.wearIds(id);for(const n in I){const[x,y,w,h]=P.t[n],e=1.5;R[I[n]].set((x+e)/W,1-(y+h-e)/H,(w-2*e)/W,(h-2*e)/H);if(n.startsWith('frill'))Q[I[n]].x=32}
+  w={uAt:{value:At},uNm:{value:tex(c)},uTR:{value:R},uTP:{value:Q},uPk:{value:1},uBl:{value:id==="liq"?.38:1}};WR.set(id,w);if(WR.size>3)for(const[k,o]of WR){if(k!=='li'&&k!=='liq'&&k!==id){o.uAt.value.dispose();o.uNm.value.dispose();break}}return w};
 G.paintSheet=()=>{const c=cv(AW,AH),g=c.getContext('2d'),nc=cv(AW/2,AH/2),ng=nc.getContext('2d');ng.fillStyle='rgb(128,128,255)';ng.fillRect(0,0,AW,AH);const nameOf=id=>Object.keys(ts).find(k=>ts[k]===id);for(const[id,x,y,w,h,rx,ry,gl,fn]of rows){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);const im=G.IMG[nameOf(id)],nm=G.IMG[nameOf(id)+'-n'];im?g.drawImage(im,0,0,w,h):fn(g,w,h);g.restore();if(nm)ng.drawImage(nm,x/2,y/2,w/2,h/2);G.U.uTR.value[id].set(x/AW,1-(y+h)/AH,w/AW,h/AH);G.U.uTP.value[id].set(rx,ry,gl,0)}if(ny+rh>AH||idn>24)console.log('sheet overflow',ny+rh,idn);if(G.U.uAt.value)G.U.uAt.value.dispose();G.U.uAt.value=tex(c);if(G.U.uNm.value)G.U.uNm.value.dispose();G.U.uNm.value=tex(nc);G.sheetC=c};
 }

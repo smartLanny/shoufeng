@@ -6,9 +6,9 @@ G.initWater=function(){
   const rt=new T.WebGLRenderTarget(4,4,{type:G.hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:0});
   const vc=new T.PerspectiveCamera(),M=new T.Matrix4(),pl=new T.Plane(),cp=new T.Vector4(),q=new T.Vector4(),V=V3(),tg=V3();
   const rip=Array.from({length:NR},()=>new T.Vector4(0,0,-1,0));let ri=0;
-  const u={uR:{value:rt.texture},uM:{value:M},uRp:{value:rip},uCol:{value:V3(.05,.06,.07)},uAl:{value:.5},uRf:{value:1},uChop:{value:1},uRain:{value:0},uN:U.uN,uT:U.uT,uCam:U.uCam,uFogC:U.uFogC,uFogD:U.uFogD,uFogK:U.uFogK,uFogS:U.uFogS,uSunC:U.uSunC,uSunD:U.uSunD};
+  const u={uR:{value:rt.texture},uM:{value:M},uRp:{value:rip},uCol:{value:V3(.05,.06,.07)},uAl:{value:.5},uRf:{value:1},uChop:{value:1},uRain:{value:0},uN:U.uN,uT:U.uT,uCam:U.uCam,uDisc:U.uDisc,uFogC:U.uFogC,uFogD:U.uFogD,uFogK:U.uFogK,uFogS:U.uFogS,uSunC:U.uSunC,uSunD:U.uSunD};
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:u,vertexShader:'uniform mat4 uM;varying vec4 r;varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;r=uM*p;gl_Position=projectionMatrix*viewMatrix*p;}',
-  fragmentShader:`varying vec4 r;varying vec3 w;uniform sampler2D uR,uN;uniform float uT,uAl,uRf,uChop,uRain,uFogK,uFogS;uniform vec3 uCam,uCol,uFogC,uFogD,uSunC,uSunD;uniform vec4 uRp[${NR}];
+  fragmentShader:`varying vec4 r;varying vec3 w;uniform sampler2D uR,uN;uniform float uT,uAl,uRf,uChop,uRain,uFogK,uFogS;uniform float uDisc;uniform vec3 uCam,uCol,uFogC,uFogD,uSunC,uSunD;uniform vec4 uRp[${NR}];
   float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   void main(){vec3 V=uCam-w;float D=length(V);V/=D;vec2 x=w.xz;
    vec2 a=texture2D(uN,x*.09+vec2(uT*.012,uT*.007)).rg-.5,b=texture2D(uN,x*.31-vec2(uT*.017,-uT*.011)).rg-.5;vec2 n=(a*.6+b*.4)*.20*uChop;
@@ -16,7 +16,7 @@ G.initWater=function(){
    if(uRain>0.){for(int k=0;k<2;k++){vec2 g=x*(k==0?2.3:3.1)+float(k)*7.3;vec2 i=floor(g),f=fract(g)-.5;float h=h1(i),t=fract(uT*1.3+h);vec2 c=(vec2(h1(i+3.),h1(i+8.))-.5)*.5;vec2 d=f-c;float l=length(d)+.001;n+=d/l*sin((l-t*.5)*50.)*smoothstep(.09,.0,abs(l-t*.5))*(1.-t)*uRain*.16;}}
    float at=1./(1.+D*.05);vec2 s=r.xy/r.w+n*at*vec2(.55,1.);vec3 R=texture2D(uR,clamp(s,.002,.998)).rgb;R=min(R,vec3(6.));
    vec3 N=normalize(vec3(n.x*1.6,1.,n.y*1.6));float f=.06+.94*pow(1.-max(0.,dot(N,V)),3.2);f=clamp(f*uRf,0.,1.);
-   vec3 H=normalize(normalize(uSunD)+V);float gl=smoothstep(.34,.42,pow(max(0.,dot(N,H)),520.))*.55;
+   vec3 H=normalize(normalize(uSunD)+V);float gl=smoothstep(.34,.42,pow(max(0.,dot(N,H)),520.))*.55*step(.01,uDisc);
    vec3 c=mix(uCol,R,f)+uSunC*gl;float al=mix(uAl,1.,f);
    float df=1.-exp(-max(0.,D-uFogS)*uFogK);c=mix(c,uFogC,clamp(df,0.,.94));al=mix(al,1.,df);
    gl_FragColor=vec4(c,al);}`});

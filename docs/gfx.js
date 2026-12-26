@@ -33,7 +33,7 @@ varying vec3 vW,vP,vNr; varying vec4 vC; varying vec4 vL; varying float vM;
 uniform float uT,uWind;
 #ifdef SKIN
 uniform float uTelM; varying float vTl;
-attribute vec3 aB; uniform vec4 uB[NB*3];
+attribute vec4 aB; uniform vec4 uB[NB*3];
 void bone(int i,float w,inout vec4 a,inout vec4 b,inout vec4 c){a+=uB[i*3]*w;b+=uB[i*3+1]*w;c+=uB[i*3+2]*w;}
 #endif
 void main(){
@@ -202,14 +202,14 @@ G.worldMat=()=>{const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,
 G.clothMat=()=>{const m=G.worldMat();m.defines={CAPE:1,CLOTH:1};m.side=T.DoubleSide;return m};
 G.rigCloth=()=>{const m=G.clothMat();m.defines.RIG=1;return m};
 G.fadeMat=()=>{const m=G.worldMat();m.defines={CAPE:1,FADE:1};m.uniforms.uFade={value:1};return m};
-G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uLit:{value:1},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uHeat:{value:new T.Vector4(2.6,.8,.16,0)},uKeen:{value:0}};
+G.skinMat=(NB)=>{const own={uB:{value:Array.from({length:NB*3},()=>new T.Vector4())},uFlash:{value:new T.Vector4(1,1,1,0)},uRim:{value:V3(.25,.32,.36)},uDis:{value:0},uLit:{value:1},uTone:{value:1},uTel:{value:0},uTelC:{value:V3(2.3,.42,.13)},uTelM:{value:0},uHeat:{value:new T.Vector4(2.6,.8,.16,0)},uKeen:{value:0},uBk:{value:new Array(14).fill(0)},uBkC:{value:V3(.4,1.5,1.9)}};
   const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:Object.assign(lightU(),U,own),lights:true,defines:{SKIN:1,NB,SWAY:1},side:T.DoubleSide});
-  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vZ=gl_Position.zw; }`,
+  const d=new T.ShaderMaterial({uniforms:own,defines:{NB},side:T.DoubleSide,vertexShader:`attribute vec4 aB; uniform vec4 uB[NB*3]; uniform float uBk[14]; varying vec2 vZ; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); gl_Position=projectionMatrix*modelViewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); { float bk=aB.w>.5||aB.w<-.5?uBk[int(abs(aB.w)+.5)]:0.; if(aB.w>.5?bk>1.5:(aB.w<-.5&&bk<1.5)) gl_Position=vec4(2.,2.,2.,1.); } vZ=gl_Position.zw; }`,
     fragmentShader:`#include <packing>
     varying vec2 vZ; void main(){ gl_FragColor=packDepthToRGBA(.5*vZ.x/vZ.y+.5); }`});
   return{m,d,own}};
 // drawn just before the player: shows as a flat ghost wherever something else is in front
-G.ghostMat=(own,NB)=>new T.ShaderMaterial({uniforms:{...own,uFl:G.U.uFl||(G.U.uFl={value:0})},defines:{NB},depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.SrcAlphaFactor,vertexShader:`attribute vec3 aB; uniform vec4 uB[NB*3]; varying float vH; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 p=viewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vH=dot(b,q); p.xyz-=normalize(p.xyz)*.45; gl_Position=projectionMatrix*p; }`,fragmentShader:`uniform float uDis,uFl; varying float vH; void main(){ if(uDis>.1||vH<uFl) discard; gl_FragColor=vec4(.05,.075,.075,.5); }`});
+G.ghostMat=(own,NB)=>new T.ShaderMaterial({uniforms:{...own,uFl:G.U.uFl||(G.U.uFl={value:0})},defines:{NB},depthFunc:T.GreaterDepth,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.SrcAlphaFactor,vertexShader:`attribute vec4 aB; uniform vec4 uB[NB*3]; varying float vH; void main(){ int i=int(aB.x+.5),j=int(aB.y+.5); float w=aB.z; vec4 q=vec4(position,1.); vec4 a=mix(uB[i*3],uB[j*3],w),b=mix(uB[i*3+1],uB[j*3+1],w),c=mix(uB[i*3+2],uB[j*3+2],w); vec4 p=viewMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.); vH=dot(b,q); p.xyz-=normalize(p.xyz)*.45; gl_Position=projectionMatrix*p; }`,fragmentShader:`uniform float uDis,uFl; varying float vH; void main(){ if(uDis>.1||vH<uFl) discard; gl_FragColor=vec4(.05,.075,.075,.5); }`});
 
 // ---------- renderer & post ----------
 G.initGfx=function(canvas){
@@ -242,9 +242,11 @@ G.initGfx=function(canvas){
   const vs='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';const pm=(fs,u)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false});
   const down=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float th;vec3 f(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));return th>0.?c*smoothstep(th,th+.9,l):c;}void main(){gl_FragColor=vec4((f(vec2(-1.,-1.))+f(vec2(1.,-1.))+f(vec2(-1.,1.))+f(vec2(1.,1.))+f(vec2(0.))*2.)/6.,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:0}});
   const up=pm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float k;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+px*vec2(1.,0.)).rgb+texture2D(t,v-px*vec2(1.,0.)).rgb+texture2D(t,v+px*vec2(0.,1.)).rgb+texture2D(t,v-px*vec2(0.,1.)).rgb)*2.;c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+px*vec2(1.,-1.)).rgb+texture2D(t,v+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{t:{value:null},px:{value:new T.Vector2()},k:{value:1}});up.blending=T.AdditiveBlending;up.transparent=true;
-  const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b,dt,uN;uniform vec2 px;uniform float ink,uT,desat,hurt,fade,asp,ab;uniform vec3 fadeC,tintS,tintH;
+  const fin=G.fin=pm(`varying vec2 v;uniform sampler2D t,b,dt,uN;uniform vec2 px;uniform float ink,uT,desat,hurt,fade,asp,ab;uniform vec3 fadeC,tintS,tintH;uniform float imp,impI,cut,rush;uniform vec3 cutP;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-  void main(){vec2 c=v-.5;vec3 col;if(ab>0.){vec2 o=c*dot(c,c)*ab*.3;col=vec3(texture2D(t,v).r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=texture2D(t,v).rgb;
+  void main(){vec2 c=v-.5;vec3 col;vec2 v0=v;float cl=0.;if(cut>0.){vec2 q=(v-cutP.xy)*vec2(asp,1.);vec2 d=vec2(cos(cutP.z),sin(cutP.z));float s=dot(q,vec2(-d.y,d.x)),a=dot(q,d);v0+=d/vec2(asp,1.)*sign(s)*cut*.016;float w=(.0075*cut)*pow(max(0.,1.-abs(a)/1.15),.7);cl=smoothstep(w+.0015,w,abs(s));}
+  #define v v0
+  if(ab>0.){vec2 o=c*dot(c,c)*ab*.3;col=vec3(texture2D(t,v).r,texture2D(t,v-o).g,texture2D(t,v-o*2.).b);}else col=texture2D(t,v).rgb;
   if(ink>0.){ // a line wherever the depth breaks; flat ground at any slant gives none
     vec2 o=px*ink; float c0=texture2D(dt,v).r; float l=texture2D(dt,v-vec2(o.x,0.)).r,r=texture2D(dt,v+vec2(o.x,0.)).r,u=texture2D(dt,v+vec2(0.,o.y)).r,d=texture2D(dt,v-vec2(0.,o.y)).r; float z=1.-c0; float e=max(abs(l+r-2.*c0),abs(u+d-2.*c0))/max(z,1e-6); float near=min(1.,z*110.); float w=smoothstep(.05,.16,e)*smoothstep(.02,.22,near); col*=mix(1.,.2,w*mix(.35,.92,smoothstep(.1,.6,near))); }
   float pf=texture2D(uN,v*vec2(asp,1.)*2.3).b*.6+texture2D(uN,v*vec2(asp*.8,1.6)*.9).a*.4;
@@ -252,7 +254,11 @@ G.initGfx=function(canvas){
   col=aces(col*.9);float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(l),desat);col=mix(col*tintS,col*tintH,smoothstep(.05,.7,l));col+=(tintS-1.)*.03*(1.-l);
   col=pow(max(col,0.),vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.32);
   col*=.955+.09*pf; col=mix(col,vec3(.42,.06,.05)*(.4+l),hurt*smoothstep(.28,.8,length(c)*1.25)); float g=fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453);col+=(g-.5)*.02;
-  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,{t:{value:null},b:{value:null},dt:{value:null},uN:U.uN,px:{value:new T.Vector2()},ink:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)}});
+  #undef v
+  if(rush>0.){vec2 q=c*vec2(asp,1.);float an=atan(q.y,q.x);float n=texture2D(uN,vec2(an*3.2,floor(uT*24.)*.17)).b,m=texture2D(uN,vec2(an*1.3,floor(uT*24.)*.31)).a;float L=smoothstep(.62,.72,n*.7+m*.4)*smoothstep(.30,.62,length(q)+(m-.5)*.1);col=mix(col,vec3(.93,.96,1.),L*rush*.75);}
+  if(imp>0.){float L=smoothstep(.30,.34,l+(pf-.5)*.22);L=impI>.5?1.-L:L;col=mix(vec3(.05,.05,.09),vec3(.96,.94,.88),L);}
+  col=mix(col,imp>0.?vec3(.9,.25,.1):vec3(1.),cl);
+  gl_FragColor=vec4(mix(col,fadeC,fade),1.);}`,{t:{value:null},b:{value:null},dt:{value:null},uN:U.uN,px:{value:new T.Vector2()},ink:{value:1},uT:U.uT,desat:{value:.06},hurt:{value:0},fade:{value:0},fadeC:{value:V3()},asp:{value:1},ab:{value:0},imp:{value:0},impI:{value:0},cut:{value:0},cutP:{value:V3(.5,.5,0)},rush:{value:0},tintS:{value:V3(.93,1,1.08)},tintH:{value:V3(1.03,1,.95)}});
   const pass=(m,to)=>{q.material=m;r.setRenderTarget(to);r.render(qs,qc)};
   G.setSize=function(w,h,dpr){r.setPixelRatio(1);r.setSize(w*dpr|0,h*dpr|0,false);const W=w*dpr|0,H=h*dpr|0;rt.main.setSize(W,H);let a=W,b=H;for(const x of rt.b){a=Math.max(2,a>>1);b=Math.max(2,b>>1);x.setSize(a,b)}G.cam.aspect=w/h;if(G.mirror)G.mirror.size(W,H);fin.uniforms.asp.value=w/h;fin.uniforms.px.value.set(1/W,1/H);fin.uniforms.ink.value=Math.max(.8,dpr*.62);G.W=W;G.H=H};
   G.render=function(){

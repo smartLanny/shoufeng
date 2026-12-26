@@ -4,14 +4,15 @@
 
 | 目录 | 内容 |
 |---|---|
-| `docs/` | 游戏本身。`index.html` 里 `<script>` 的先后就是加载顺序，不能随便换 |
+| `docs/` | 游戏本身。`docs/art/` 是每个人物的贴图，用到时才载入。`index.html` 里 `<script>` 的先后就是加载顺序，不能随便换 |
 | `test/` | 用真的 Chrome 跑的测试和出图脚本 |
 | `tools/` | 静态检查，打包字体、音效和贴图 |
-| `art/` | 脸部贴图和布料花纹的原件。打包进 `docs/art.js` |
 | `sfx/` | 单个的音效文件。打包进 `docs/sfx.js` |
 | `media/` | README 的截图 |
 
-不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`、`docs/art.js`。换音效后运行 `python3 tools/build_sfx.py`，换贴图后运行 `python3 tools/build_art.py`。
+不要手改打包出来的文件：`docs/three.js`、`docs/fonts.css`、`docs/sfx.js`。换音效后运行 `python3 tools/build_sfx.py`。
+
+贴图在 `docs/art/<代号>.js` 和 `docs/art.js` 里，是打包好的 WebP。要改图就先拆出来，改完装回去：`python3 tools/art.py unpack tao`，再 `python3 tools/art.py pack tao`。
 
 ## 不能破坏的几件事
 
@@ -43,20 +44,28 @@ npm run smoke             # 竖屏、横屏各打开一次，点进游戏，截�
 
 | 想改什么 | 看哪里 |
 |---|---|
-| 启动、镜头、流程、存档 | `main.js` |
+| 启动、流程、存档 | `main.js` |
+| 战斗镜头 | `cam.js` |
 | 对决的规则：拼、架、磨锋、收锋 | `duel.js` |
-| 七个对手的出招、节奏、台词 | `foes.js` |
-| 每一路刀的姿势 | `moves.js` |
-| 画风：平涂、墨线 | `toon.js`，底层渲染 `gfx.js` |
-| 画上去的脸、花纹和招牌 | `paint.js`，贴图 `art.js` |
-| 骨架、头发、刀光 | `rig.js`（骨头最多 38 根） |
-| 人物模型 | 溟 `ming.js`，陶和哏 `kin.js`，五台机械和兵器 `mech.js`，早期版本和公用零件 `people.js`、`girls.js`、`machines.js` |
-| 七个场地、水面 | `arenas.js`、`water.js`，拼几何体的工具 `kit.js` |
+| 头目独有的规则：打断部位、飞行物、二阶段、绝技 | `bosses.js` |
+| 对手的出招、节奏、台词、能打断的部位 | `foes.js` |
+| 每一路刀的姿势 | `moves.js`，刀光 `trail.js` |
+| 碰刀、终结、合体的演出 | `show.js`，残影 `ghosts.js` |
+| 机体开裂和掉落的碎片 | `parts.js`，旧机体的部位登记在 `brkfit.js` |
+| 画风：平涂、墨线、裂纹 | `toon.js`，底层渲染 `gfx.js` |
+| 贴图的载入和绘制 | `paint.js`，位置表在 `art.js` 的 `G.PACK` |
+| 骨架、头发 | `rig.js`（骨头最多 38 根） |
+| 人物模型 | 溟 `ming.js`，Q 版溟、陶、朔、珑、参商 `cast.js`，哏 `kin.js`，五台机械和兵器 `mech.js`，临时模型 `cast2.js`，壳子下面的骨架 `inner.js`，公用零件 `people.js`、`girls.js`、`chibi.js`、`machines.js` |
+| 场地、水面 | `arenas.js`、`water.js`，拼几何体的工具 `kit.js` |
 | 火花、烟、天气 | `fx.js` |
 | 声音 | `audio.js` 合成和配乐，`sfx.js` 录好的音效 |
 | 界面、触屏 | `ui.js`、`style.css` |
 
-角色代号：`li` 溟，`tao` 陶，`gen` 哏，`sang` 七号，`yan` 信燕，`pan` 磐，`kong` 界，`shan` 归一。
+角色代号：`liq` Q 版溟，`li` 完整的溟，`lix` 作为对手的溟，`sang` 七号，`nuo` 糯，`mu` 幕，`gen` 哏，`qi` 绮，`shuo` 朔，`shen` 参，`shang` 商，`tao` 陶，`long` 珑，`long2` 白龙，`shan` 归一，`yan` 信燕，`pan` 磐，`kong` 界。
+
+部位在规则里叫 `arm`、`leg`、`back`，模型里的名字写在 `foes.js` 的 `brk`。换模型时，`s.part(名字, …)` 是会掉的壳，`s.core(名字, …)` 是壳下面露出来的东西，名字要和 `brk` 对上。
+
+用贴图之前先 `await G.needArt(代号)`，否则会报错。
 
 写模型时常见的坑：`clump`、`bar` 的方向回调收到的是 `(t,p)`，`sheet` 的收到的是 `(p)`，写反了会算出 NaN，人就不见了，用 `node test/nan.js` 能找出来。
 
@@ -70,12 +79,14 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 |---|---|
 | 任何东西 | `npm test`、`saves` |
 | 触屏、暂停 | `touch`、`pause` |
-| 界面 | `pages 390 844 p`、`pages 844 390 q`，教学 `tut` |
-| 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look li,tao`（近看） |
-| 动作、刀光 | `seq tao`（连续十帧，看有没有闪跳）、`fight gen g 390 844`、`card2 tao`（危险提示） |
-| 磨刀和收尾 | `bind sang b`，输掉的画面 `lose` |
-| 难度、出招节奏 | `bal sang .8 3`：电脑模拟的玩家，每刀有八成把握，打三场 |
-| 连战 | `rush` |
+| 界面 | `pages 390 844 p`、`pages 844 390 q`，路线图和设置 `flow menu`，教学 `tut` |
+| 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看） |
+| 部位和破坏 | `brk tao`（全部打坏的样子）、`crash dispose tao,gen`（打坏再换场，不能报错） |
+| 动作、刀光 | `film tao clash`、`seq tao`（连续帧，看有没有闪跳）、`blades tao`（两把刀离多远）、`card2 tao`（危险提示） |
+| 磨刀、收尾、二阶段 | `bind sang b`、`winshot tao`、`evs long 1 turn 8 .4`，醒来那段 `flow wake`，输掉的画面 `lose` |
+| 场地 | `place reeds,moon` |
+| 难度、出招节奏 | `quick tao,gen .8 0 90`：电脑模拟的玩家，每刀有八成把握，打一场。`bal sang .8 3` 打三场 |
+| 连战 | `crash` |
 
 这些测试大多只出图或打印数值，不会自己判断对错，返回成功不等于没问题，要看图、读输出。
 
@@ -85,7 +96,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 2. 源码是压得很紧的长行，两个人改同一行就会冲突。只改需要的几处，不要整文件重新排版。
 3. 跑 `npm test`，再跑和改动有关的测试。画面变了就在 PR 里贴改前改后的截图。
 4. 按模板写清楚：改了什么，怎么试的，什么没试。没试过的直接说。
-5. `docs/fonts.css`、`docs/sfx.js`、`docs/art.js` 冲突了不用手工合，随便取一边，再用对应的脚本重做一次。
+5. `docs/fonts.css`、`docs/sfx.js` 冲突了不用手工合，随便取一边，再用对应的脚本重做一次。
 6. 检查没过不要合。Pages 直接发布 `main`，合进去的错误马上就会到玩家手里。
 7. 合进 `main` 以后，GitHub Pages 会自动更新，一般几分钟。浏览器会缓存十分钟左右，没看到变化就等一下再刷新。
 

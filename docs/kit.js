@@ -2,11 +2,11 @@
 'use strict';
 {
 const T=THREE,CH=24;
-class Buf{constructor(){this.n=0;this.cap=4096;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new Uint8Array(this.cap*4);this.ix=[]}
-  grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
+class Buf{constructor(fine){this.fine=fine;this.n=0;this.cap=4096;this.p=new Float32Array(this.cap*3);this.nr=new Int8Array(this.cap*4);this.c=new Uint8Array(this.cap*4);this.l=new(fine?Float32Array:Uint8Array)(this.cap*4);this.ix=[]}
+  grow(){this.cap*=2;for(const[k,C,m]of[['p',Float32Array,3],['nr',Int8Array,4],['c',Uint8Array,4],['l',this.fine?Float32Array:Uint8Array,4]]){const a=new C(this.cap*m);a.set(this[k]);this[k]=a}}
   v(x,y,z,nx,ny,nz,r,g,b,m,s){if(this.n>=this.cap)this.grow();const i=this.n++;this.p[i*3]=x;this.p[i*3+1]=y;this.p[i*3+2]=z;this.nr[i*4]=nx*127;this.nr[i*4+1]=ny*127;this.nr[i*4+2]=nz*127;this.nr[i*4+3]=127;
     this.c[i*4]=clamp(r)*255;this.c[i*4+1]=clamp(g)*255;this.c[i*4+2]=clamp(b)*255;this.c[i*4+3]=m*16+4;this.l[i*4+3]=clamp(s)*255;return i}
-  geo(){const g=new T.BufferGeometry(),n=this.n;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('aN',new T.BufferAttribute(this.nr.slice(0,n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(this.c.slice(0,n*4),4,true));g.setAttribute('aL',new T.BufferAttribute(this.l.slice(0,n*4),4,true));
+  geo(){const g=new T.BufferGeometry(),n=this.n;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('aN',new T.BufferAttribute(this.nr.slice(0,n*4),4,true));g.setAttribute('aC',new T.BufferAttribute(this.c.slice(0,n*4),4,true));g.setAttribute('aL',new T.BufferAttribute(this.fine?Uint16Array.from(this.l.subarray(0,n*4),v=>clamp(v/255)*65535+.5):this.l.slice(0,n*4),4,true));
     g.setIndex(n>65535?new T.BufferAttribute(new Uint32Array(this.ix),1):new T.BufferAttribute(new Uint16Array(this.ix),1));g.computeBoundingSphere();return g}}
 G.Buf=Buf;
 // voxel occupancy, 0.5 m

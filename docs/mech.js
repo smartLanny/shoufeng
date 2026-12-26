@@ -1,7 +1,7 @@
 // The five at their posts, after the design sheets in art/out: layered shells over black bellows, one loud feature each
 'use strict';
 {
-const{B,M,L,X3,nz,sub,cr,spl,clump,loft,headY,mix,sheet,frill,port,place,onS,out,ringS,skW,blob}=G.GK,C=G.CAST,blade=G.PK.blade;
+const{B,M,L,X3,nz,sub,cr,spl,clump,loft,headY,mix,sheet,port,place,onS,out,ringS,skW,blob}=G.GK,C=G.CAST,blade=G.PK.blade;
 const arr=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n,i));
 // a bent plate f(u,v) with a raised border; o(p) looks outward. e = null for none
 const plate=(K,f,o,c,e,{nu=10,nv=6,ew=.009,th=.55,mat=M.bone,T=0,n=6,open=0}={})=>{sheet(K,nu,nv,f,c,o,{mat,T});if(e==null)return;const P=[...(open?[]:arr(nu,t=>f(t,0))),...arr(nv,t=>f(1,t)).slice(open?0:1),...arr(nu,t=>f(1-t,1)).slice(1),...arr(nv,t=>f(0,1-t)).slice(1)];const O=typeof o==='function'?(t,p)=>o(p):o;clump(K,P,()=>ew,th,e,e,O,{mat})};

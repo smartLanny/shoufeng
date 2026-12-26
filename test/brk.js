@@ -1,0 +1,7 @@
+// node brk.js id [out]: 打坏所有部位，看开裂、断开的样子
+const{start}=require('./lib');(async()=>{const id=process.argv[2]||'li',o=process.argv[3]||'brk';const r=await start({save:{},w:520,h:820});await r.ev("document.getElementById('scr').style.display='none'");const n=[];
+const cam=(a,z)=>r.ev(([a])=>{const d=G.doll,s=d.s,c=G.cam;c.fov=30;const R=4.4*s,h=.95*s*(d.C.dim.hip>.7?1:.7);c.position.set(d.x+Math.sin(.32+a)*R,h+.2*s,d.z+Math.cos(.32+a)*R);c.lookAt(d.x,h,d.z);c.updateProjectionMatrix();c.updateMatrixWorld()},[a]);
+const step=(k,dt)=>r.ev(([k,dt])=>{const d=G.doll;for(let i=0;i<k;i++){d.draw(dt,d.def?d.def.idle:undefined,20);G.fxTick(dt)}},[k,dt]);const snap=async()=>{const f='bk'+n.length;await r.canvas(f);n.push(f)};
+await r.ev(async id=>{await G.needArt(id);G.setDoll(true,id)},id);await step(40,1/30);console.log(id,await r.ev(()=>JSON.stringify(Object.entries(G.doll.pt).map(([k,v])=>k+':'+v.o))));
+await cam(.35);await r.ev(()=>{for(const n of[...G.doll.parts])G.doll.crackPart(n,.8)});await step(2,1/60);await snap();await r.ev(()=>{for(const n of[...G.doll.parts])G.doll.breakPart(n,1)});await step(9,1/60);await snap();await step(100,1/60);await snap();await cam(3.6);await snap();
+require('child_process').execSync(`cd '${__dirname}/../tmp' && ffmpeg -y -loglevel error ${n.map(f=>`-i ${f}.jpg`).join(' ')} -filter_complex "hstack=inputs=${n.length}" -q:v 3 ${o}.jpg`);await r.b.close()})()

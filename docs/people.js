@@ -151,5 +151,5 @@ G.CAST={
    s.p(B.hd,K=>{loft(K,[[y-.04,0,.05,.03,.04,2.4],[y+.04,0,.035,.08,.085,2.6],[y+.14,0,.01,.1,.11,2.6],[y+.24,0,-.01,.085,.1,2.4],[y+.3,0,-.03,.03,.045,2]],22,c,M.bone,{cap:2,j:0});K.box(0,y+.02,.118,.014,.2,.02,0xff8440,M.glow,{j:0,tp:.5});for(let i=0;i<13;i++){if(i===4||i===5||i===10)continue;const a=PI*(.02+i/12*.96),R=.26,P=(t,r)=>[Math.cos(t)*r,y+.14+Math.sin(t)*r,-.1];const A=P(a-.09,R),C=P(a+.09,R),D=P(a+.06,R*(1.5+.35*Math.sin(a))),E=P(a-.06,R*(1.5+.35*Math.sin(a)));K.quad(A,C,D,E,hex(c),M.bone);K.quad(C,A,E,D,hex(0xb8b2a6),M.bone)}K.tube([...Array(13)].map((_,i)=>{const a=PI*i/12;return[Math.cos(a)*.25,y+.14+Math.sin(a)*.25,-.1]}),.012,6,0x8c6a3a,M.metal)})}}
 };
 G.WP=W;G.PK={loft,disc,fan,blade,strip,grip,mleg,marm,headY,folds,dim,GOLD};
-G.buildBody=id=>{const C=G.CAST[id],s=new S(C.dim),wh=C.mk(s),wi=W[C.wp](s,C.wpo||{});const mesh=s.mesh();return{mesh,wi,wh,C,ch:s.ch||[],face:s.face}};
+G.buildBody=id=>{const C=G.CAST[id],s=new S(C.dim,G.PACK&&G.PACK[id]?id:null),wh=C.mk(s),wi=W[C.wp](s,C.wpo||{});const mesh=s.mesh();return{mesh,wi,wh,C,ch:s.ch||[],face:s.face,parts:s.parts}};
 }

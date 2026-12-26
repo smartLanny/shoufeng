@@ -2,7 +2,7 @@
 <!-- 非商用同人 demo。代码、字体、美术的许可各不相同，见 LICENSES.txt -->
 <html lang="zh-Hans"><head><meta charset="utf-8">
 <title>收锋</title>
-<meta name="description" content="收锋，手机浏览器里的原创单机动作游戏：AI 末世里的一对一拼刀。左边按住架刀，对手的刀快到时再按就是拼刀；右边出刀，滑动闪、跳、压。对手的锋磨完后，拖动手指把刀从头磨到尾。主角溟、宿敌陶、爱闹的哏，和几台还在执行命令的机械。七场头目对决，有强化、招式和连战。触屏操作，也支持键盘。">
+<meta name="description" content="收锋，手机浏览器里的原创单机动作游戏：AI 末世里的一对一拼刀。左边按住架刀，对手的刀快到时再按就是拼刀；右边出刀，滑动闪、跳、压。对手的锋磨完后，拖动手指把刀从头磨到尾。主角溟从圆滚滚的省电机体开始，一路打过十一位各有脾气的 AI 娘头目，把她们的机体打坏，赢回完整的自己。有岔路、强化、绝技和连战。触屏操作，也支持键盘。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0c1522">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1522'/%3E%3Cg fill='none' stroke='%239fe8fa' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 26L24 6M9 23l-3 3'/%3E%3Cpath d='M8 6l18 20'/%3E%3C/g%3E%3C/svg%3E">
@@ -11,7 +11,7 @@
 <canvas id="c"></canvas>
 <div id="hud" class="off">
   <div id="touch"></div>
-  <div id="top"><div id="who"><b></b><small></small><i id="pips"></i></div><div id="edge"><i class="lag"></i><i class="f"></i><i class="gl"></i></div></div>
+  <div id="top"><div id="who"><b></b><small></small><i id="pips"></i></div><div id="edge"><i class="lag"></i><i class="f"></i><i class="gl"></i></div><div id="pt"></div></div><div id="mk"></div><div id="talk"><p></p></div>
   <button id="bp" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
   <div id="glyph"><span></span><svg viewBox="0 0 60 60"><path d="M30 52V10M14 26L30 10l16 16"/></svg></div>
   <div id="chain"><b></b><small>连拼</small></div><div id="word"></div><div id="hint"></div>
@@ -24,5 +24,5 @@
 </div>
 <div id="scr"></div>
 <div id="veil"><div class="in"><h1>收锋</h1><div class="bar"><i></i></div></div></div>
-<script src="three.js"></script><script src="util.js"></script><script src="gfx.js"></script><script src="toon.js"></script><script src="water.js"></script><script src="kit.js"></script><script src="rig.js"></script><script src="people.js"></script><script src="art.js"></script><script src="paint.js"></script><script src="girls.js"></script><script src="ming.js"></script><script src="kin.js"></script><script src="machines.js"></script><script src="mech.js"></script><script src="moves.js"></script><script src="foes.js"></script><script src="arenas.js"></script><script src="fx.js"></script><script src="audio.js"></script><script src="duel.js"></script><script src="ui.js"></script><script src="main.js"></script>
+<script src="three.js"></script><script src="util.js"></script><script src="gfx.js"></script><script src="toon.js"></script><script src="water.js"></script><script src="kit.js"></script><script src="rig.js"></script><script src="people.js"></script><script src="art.js"></script><script src="paint.js"></script><script src="girls.js"></script><script src="inner.js"></script><script src="ming.js"></script><script src="kin.js"></script><script src="chibi.js"></script><script src="machines.js"></script><script src="mech.js"></script><script src="cast2.js"></script><script src="brkfit.js"></script><script src="cast.js"></script><script src="trail.js"></script><script src="moves.js"></script><script src="foes.js"></script><script src="arenas.js"></script><script src="fx.js"></script><script src="audio.js"></script><script src="parts.js"></script><script src="ghosts.js"></script><script src="show.js"></script><script src="duel.js"></script><script src="bosses.js"></script><script src="ui.js"></script><script src="cam.js"></script><script src="main.js"></script>
 </body></html>

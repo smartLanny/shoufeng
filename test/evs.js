@@ -1,0 +1,5 @@
+// node evs.js id 1 事件[:第几次] 张数 间隔秒 out: 从某个事件开始连拍。事件有 intro break turn fin crack wind ult win swap
+const{start,sheet}=require('./lib');const bot=require('./botsrc'),fs=require('fs');const[,,id='nuo',full='1',evn='break',N='8',st='.12',out='ev',w='300',ph0='0']=process.argv;(async()=>{const[e,n='1']=evn.split(':');const r=await start({save:{full:+full},w:390,h:844,dpr:+w/390});await r.ev(bot+'(.95)');await r.duel(id,{quick:e!=='intro',noTeach:true});
+if(e!=='intro'){await r.ev(`(()=>{let n=0;window.EV=0;if(${ph0}){G.D.f.ph=${ph0};}G.D.on('${e}',()=>{if(++n===${n})window.EV=1})})()`);let k=0;while(!(await r.ev('EV'))&&k++<900)await r.run(6);if(k>=900){console.log('no event');process.exit()}}
+const fr=[];const d=require('path').join(__dirname,'../tmp/ev_'+out);fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d,{recursive:true});for(let i=0;i<+N;i++){const b=await r.p.screenshot;await r.ev('G.render()');const f=d+'/'+String(i).padStart(2,'0')+'.jpg';await r.p.screenshot({path:f,type:'jpeg',quality:86});fr.push(f);await r.run(Math.round(+st*60))}
+await r.b.close();const c=Math.min(+N,+N>6?Math.ceil(+N/2):+N);sheet(fr,c,out)})()
