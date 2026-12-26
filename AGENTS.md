@@ -82,6 +82,7 @@ main.js 末尾的 `window.claude.hot` 是另一个预览环境用的，在普通
 | 界面 | `pages 390 844 p`、`pages 844 390 q`，路线图和设置 `flow menu`，教学 `tut` |
 | 人物模型 | `nan`、`tri`、`cast`（全员合照）、`look liq,tao`（近看） |
 | 部位和破坏 | `brk tao`（全部打坏的样子）、`crash dispose tao,gen`（打坏再换场，不能报错） |
+| 性能 | `tri qi,tao`（一帧画多少三角形），`lodcmp tao 名字`（改精度前后各拍一张对比） |
 | 白龙、绮的手臂 | `dragon`（变身到最后一次收锋），`arm`（背后的手臂劈一刀的连续帧） |
 | 刀有没有碰上 | `contact 0 tao qi`：每次碰刀离两把刀各差多少米，打印 MISS 就是差得多 |
 | 动作、刀光 | `film tao clash`、`seq tao`（连续帧，看有没有闪跳）、`blades tao`（两把刀离多远）、`card2 tao`（危险提示） |

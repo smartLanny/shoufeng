@@ -5,7 +5,7 @@ const T=THREE,NB=G.NB,men=new Set(),heaps=[],m4=new T.Matrix4(),q0=new T.Quatern
 // where a vertex of the bind pose is right now
 const at=(u,b,i,x,y,z,o,w=1)=>{const p=b[i*4],q=b[i*4+1],t=b[i*4+2];for(let k=0;k<3;k++){const A=u[p*3+k],B=u[q*3+k];o[k]=(A.x*x+A.y*y+A.z*z+A.w*w)*(1-t)+(B.x*x+B.y*y+B.z*z+B.w*w)*t}return o};
 // cut a part into chunks and let them fly. dir: which way the blow went
-const shatter=(M,id,power,dir,n)=>{const g=M.mesh.geometry,A=g.attributes,ab=A.aB.array,ix=g.index.array,P=A.position.array,u=M.own.uB.value,tri=[];for(let i=0;i<ix.length;i+=3)if(ab[ix[i]*4+3]===id)tri.push(i);if(!tri.length)return null;
+const shatter=(M,id,power,dir,n)=>{const g=M.mesh.geometry,A=g.attributes,ab=A.aB.array,ix=g.index.array.subarray(0,g.userData.full??g.index.array.length),P=A.position.array,u=M.own.uB.value,tri=[];for(let i=0;i<ix.length;i+=3)if(ab[ix[i]*4+3]===id)tri.push(i);if(!tri.length)return null;
   const W=new Map(),wp=i=>{let w=W.get(i);if(!w)W.set(i,w=at(u,ab,i,P[i*3],P[i*3+1],P[i*3+2],[0,0,0]));return w},C=tri.map(t=>{const a=wp(ix[t]),b=wp(ix[t+1]),c=wp(ix[t+2]);return[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3]});
   // seeds as far apart as they go, so that no chunk is a sliver
   const mid=[0,1,2].map(k=>C.reduce((a,c)=>a+c[k],0)/C.length),S=[C[Math.random()*C.length|0]],D=C.map(()=>1e9);while(S.length<Math.min(n,NB)){const s=S[S.length-1];let bi=0,bd=-1;for(let i=0;i<C.length;i++){const d=hyp(C[i][0]-s[0],C[i][1]-s[1],C[i][2]-s[2]);if(d<D[i])D[i]=d;const v=D[i]*(.6+.4*hash2(i,7));if(v>bd){bd=v;bi=i}}S.push(C[bi])}

@@ -29,6 +29,6 @@ G.initWater=function(){
      M.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);M.multiply(vc.projectionMatrix);M.multiply(vc.matrixWorldInverse);
      pl.setFromNormalAndCoplanarPoint(V.set(0,1,0),tg.set(0,y+.005,0));pl.applyMatrix4(vc.matrixWorldInverse);cp.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant);const P=vc.projectionMatrix.elements;q.x=(Math.sign(cp.x)+P[8])/P[0];q.y=(Math.sign(cp.y)+P[9])/P[5];q.z=-1;q.w=(1+P[10])/P[14];cp.multiplyScalar(2/cp.dot(q));P[2]=cp.x;P[6]=cp.y;P[10]=cp.z+1;P[14]=cp.w;
      U.uCam.value.copy(vc.position);me.visible=false;const hid=G.noMirror||[];const st=hid.map(o=>o.visible);hid.forEach(o=>o.visible=false);
-     r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.shadowMap.autoUpdate=false;me.visible=true;hid.forEach((o,i)=>o.visible=st[i])}};
+     G.inMirror=true;r.setRenderTarget(rt);r.clear();r.render(sc,vc);G.inMirror=false;r.shadowMap.autoUpdate=false;me.visible=true;hid.forEach((o,i)=>o.visible=st[i])}};
 };
 }
